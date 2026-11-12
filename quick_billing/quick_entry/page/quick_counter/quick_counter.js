@@ -32,19 +32,8 @@ class QuickCounter {
 		this.defaults = {};
 		this.busy = false;
 
-		this.page.set_primary_action(__("Submit"), () => this.submit(), "check");
-		// Phones / tablets have the bottom bar's Submit; keep one.
-		this.page.btn_primary && this.page.btn_primary.addClass("qc-head-submit");
-		this.page.set_secondary_action(__("Clear"), () => this.clear());
-		// Quick Counter Only users have nothing behind these.
-		if (frappe.model.can_read("Quick Entry")) {
-			this.page.add_menu_item(__("Quick Entry List"), () => frappe.set_route("List", "Quick Entry"));
-		}
-		if (frappe.model.can_write("Quick Entry Settings")) {
-			this.page.add_menu_item(__("Quick Entry Settings"), () =>
-				frappe.set_route("Form", "Quick Entry Settings", this.company() || "")
-			);
-		}
+		// No buttons in the page head (Bill / Submit, Clear, ⋯ menu): the page has its own.
+		$(this.page.wrapper).find(".page-head .page-actions").addClass("hidden");
 
 		this.render();
 		this.make_controls();
@@ -138,6 +127,8 @@ class QuickCounter {
 							</div>
 
 							<button class="btn btn-primary btn-lg qc-submit qc-submit-main"></button>
+							<button class="btn btn-default qc-clear-cart">${frappe.utils.icon("refresh", "sm")}
+								<span>${__("Clear")}</span></button>
 							<div class="qc-hint qc-c qc-kbd-hint">${__("Ctrl + Enter to submit")}</div>
 
 							<div class="qc-result"></div>
@@ -437,6 +428,7 @@ class QuickCounter {
 		$main.on("click", ".qc-edit-entry", (e) => this.edit_entry($(e.currentTarget).data("name")));
 		$main.on("click", ".qc-cancel-entry", (e) => this.cancel_entry($(e.currentTarget).data("name")));
 		$main.on("click", ".qc-edit-discard", () => this.clear());
+		$main.on("click", ".qc-clear-cart", () => this.clear());
 		let pane_timer;
 		$main.on("input change", ".qc-pane-tools input, .qc-pane-tools select", () => {
 			clearTimeout(pane_timer);
@@ -475,9 +467,6 @@ class QuickCounter {
 			.toggleClass("qc-stockmode", stock)
 			.toggleClass("qc-salesmode", sales)
 			.toggleClass("qc-managemode", manage);
-		// Only Billing and Stock Receipt have something to submit.
-		this.page.btn_primary && this.page.btn_primary.toggle(!view_only);
-		this.page.btn_secondary && this.page.btn_secondary.toggle(!view_only);
 		if (manage) {
 			this.set_sub(this.sub || "bills");
 			return;
