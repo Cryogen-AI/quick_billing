@@ -242,9 +242,9 @@
    "fieldname": "print_method",
    "fieldtype": "Select",
    "label": "Print Method",
-   "options": "Print Screen\nAuto\nDirect (PC)\nRawBT (Android)",
-   "default": "Print Screen",
-   "description": "Print Screen: the browser's print window (pick printer / PDF). Direct (PC): straight to the PC's default printer, no window -- start Chrome / Edge (or the installed app) with --kiosk-printing. RawBT (Android): straight to a Bluetooth / USB receipt printer through the free RawBT app, no window and no PDF. Auto: RawBT on Android phones and tablets, Direct on PCs."
+   "options": "Auto\nRawBT (Android)\nDirect (PC)\nPrint Screen",
+   "default": "Auto",
+   "description": "Auto (best for phones and PCs): RawBT on Android phones and tablets, Direct on PCs. RawBT (Android): straight to a Bluetooth / USB receipt printer through the free RawBT app -- no print window, no PDF. Direct (PC): straight to the PC's default printer, no window -- start Chrome / Edge (or the installed app) with --kiosk-printing. Print Screen: the browser's print window (pick a printer or save a PDF)."
   },
   {
    "fieldname": "receipt_width",
@@ -285,7 +285,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-12 21:40:00.000000",
+ "modified": "2026-11-12 21:50:00.000000",
  "modified_by": "Administrator",
  "module": "Quick Entry",
  "name": "Quick Entry Settings",

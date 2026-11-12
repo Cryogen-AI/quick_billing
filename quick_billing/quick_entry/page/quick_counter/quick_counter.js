@@ -1818,7 +1818,7 @@ function pdf_url(name) {
 // remembers it).
 // "Auto" -> RawBT on Android, Direct elsewhere.
 function counter_print_method(defaults) {
-	const method = (defaults && defaults.print_method) || "Print Screen";
+	const method = (defaults && defaults.print_method) || "Auto";
 	if (method !== "Auto") return method;
 	return /Android/i.test(navigator.userAgent || "") ? "RawBT (Android)" : "Direct (PC)";
 }

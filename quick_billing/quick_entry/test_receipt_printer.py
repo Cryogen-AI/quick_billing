@@ -84,6 +84,6 @@ class TestReceiptPrinter(FrappeTestCase):
 		self._check_width(text, 32)
 
 	def test_print_defaults(self):
-		self.assertEqual(rp.print_defaults(None), {"print_method": "Print Screen", "receipt_width": "80 mm"})
-		self.assertEqual(rp.print_defaults(frappe._dict(print_method="Bogus"))["print_method"], "Print Screen")
+		self.assertEqual(rp.print_defaults(None), {"print_method": "Auto", "receipt_width": "80 mm"})
+		self.assertEqual(rp.print_defaults(frappe._dict(print_method="Bogus"))["print_method"], "Auto")
 		self.assertEqual(rp.columns(frappe._dict(receipt_width="58 mm")), 32)

@@ -43,9 +43,9 @@ def columns(settings):
 
 def print_defaults(settings):
 	"""What the counter page needs to know to print."""
-	method = (settings.get("print_method") if settings else None) or "Print Screen"
+	method = (settings.get("print_method") if settings else None) or "Auto"
 	return {
-		"print_method": method if method in PRINT_METHODS else "Print Screen",
+		"print_method": method if method in PRINT_METHODS else "Auto",
 		"receipt_width": (settings.get("receipt_width") if settings else None) or "80 mm",
 	}
 

@@ -6,3 +6,4 @@
 # Patches added in this section will be executed after doctypes are migrated
 quick_billing.patches.set_party_company
 quick_billing.patches.set_item_group_company
+quick_billing.patches.set_print_method_auto
