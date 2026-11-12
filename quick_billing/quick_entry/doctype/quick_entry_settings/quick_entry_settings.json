@@ -1,0 +1,287 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:company",
+ "creation": "2026-11-03 17:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "column_break_company",
+  "show_shared_items",
+  "stock_section",
+  "warehouse",
+  "difference_account",
+  "column_break_stock",
+  "submit_stock_entry",
+  "low_stock_qty",
+  "billing_section",
+  "default_customer",
+  "price_list",
+  "taxes_and_charges",
+  "rates_include_tax",
+  "column_break_billing",
+  "delivery_days",
+  "submit_sales_order",
+  "save_item_price",
+  "new_customer_section",
+  "customer_group",
+  "customer_type",
+  "column_break_new_customer",
+  "territory",
+  "item_section",
+  "stock_uom",
+  "item_tax_template",
+  "column_break_item",
+  "is_stock_item",
+  "printing_section",
+  "counter_print_format",
+  "column_break_printing",
+  "auto_print"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "column_break_company",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "stock_section",
+   "fieldtype": "Section Break",
+   "label": "Stock Receipt"
+  },
+  {
+   "description": "Used for Sales Orders and Material Receipts made from Quick Entry, and as the default warehouse of new items.",
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Default Warehouse",
+   "options": "Warehouse",
+   "reqd": 1
+  },
+  {
+   "description": "Account credited by Material Receipts. Leave empty to use the company's Stock Adjustment Account.",
+   "fieldname": "difference_account",
+   "fieldtype": "Link",
+   "label": "Difference Account",
+   "options": "Account"
+  },
+  {
+   "fieldname": "column_break_stock",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "description": "Unticked: the Stock Entry is saved as a draft for someone to check and submit.",
+   "fieldname": "submit_stock_entry",
+   "fieldtype": "Check",
+   "label": "Submit Stock Entry"
+  },
+  {
+   "default": "5",
+   "description": "Quick Counter marks an item's stock orange when its available qty is at or below this.",
+   "fieldname": "low_stock_qty",
+   "fieldtype": "Float",
+   "label": "Low Stock Below",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "billing_section",
+   "fieldtype": "Section Break",
+   "label": "Billing"
+  },
+  {
+   "description": "Pre-filled on every bill, e.g. a Walk-in Customer.",
+   "fieldname": "default_customer",
+   "fieldtype": "Link",
+   "label": "Default Customer",
+   "options": "Customer"
+  },
+  {
+   "description": "Rates are fetched from here. Leave empty to use the Selling Settings default.",
+   "fieldname": "price_list",
+   "fieldtype": "Link",
+   "label": "Selling Price List",
+   "options": "Price List"
+  },
+  {
+   "description": "Tax template (e.g. Output GST In-state) put on every counter bill; the cashier doesn't pick it. Each item's rate comes from its Item Tax Template. Leave empty for no tax.",
+   "fieldname": "taxes_and_charges",
+   "fieldtype": "Link",
+   "label": "Sales Taxes and Charges Template",
+   "options": "Sales Taxes and Charges Template"
+  },
+  {
+   "fieldname": "column_break_billing",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "delivery_days",
+   "fieldtype": "Int",
+   "label": "Delivery Date Offset (Days)",
+   "non_negative": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "submit_sales_order",
+   "fieldtype": "Check",
+   "label": "Submit Sales Order"
+  },
+  {
+   "default": "1",
+   "description": "When an item has no price in the Selling Price List yet, save the billed rate as its price.",
+   "fieldname": "save_item_price",
+   "fieldtype": "Check",
+   "label": "Save Rate to Price List"
+  },
+  {
+   "description": "Used when a customer is created from Quick Counter (name + WhatsApp number).",
+   "fieldname": "new_customer_section",
+   "fieldtype": "Section Break",
+   "label": "New Customers"
+  },
+  {
+   "description": "Leave empty to use the Selling Settings default.",
+   "fieldname": "customer_group",
+   "fieldtype": "Link",
+   "label": "Customer Group",
+   "options": "Customer Group"
+  },
+  {
+   "default": "Individual",
+   "fieldname": "customer_type",
+   "fieldtype": "Select",
+   "label": "Customer Type",
+   "options": "Individual\nCompany\nPartnership"
+  },
+  {
+   "fieldname": "column_break_new_customer",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Optional. Leave empty to use the Selling Settings default.",
+   "fieldname": "territory",
+   "fieldtype": "Link",
+   "label": "Territory",
+   "options": "Territory"
+  },
+  {
+   "fieldname": "item_section",
+   "fieldtype": "Section Break",
+   "label": "New Items"
+  },
+  {
+   "default": "Nos",
+   "fieldname": "stock_uom",
+   "fieldtype": "Link",
+   "label": "Default UOM",
+   "options": "UOM",
+   "reqd": 1
+  },
+  {
+   "description": "Item-level tax (e.g. GST 18%) suggested for items created from the counter. It can be changed on each new item.",
+   "fieldname": "item_tax_template",
+   "fieldtype": "Link",
+   "label": "Default Item Tax Template",
+   "options": "Item Tax Template"
+  },
+  {
+   "fieldname": "column_break_item",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "fieldname": "is_stock_item",
+   "fieldtype": "Check",
+   "label": "Maintain Stock"
+  },
+  {
+   "default": "0",
+   "description": "Counter rates and price list rates are tax-inclusive (MRP): tax is taken out of the rate instead of added on top.",
+   "fieldname": "rates_include_tax",
+   "fieldtype": "Check",
+   "label": "Rates Include Tax"
+  },
+  {
+   "fieldname": "printing_section",
+   "fieldtype": "Section Break",
+   "label": "Printing"
+  },
+  {
+   "description": "Sales Order print format for the Print button on the counter. Leave empty for Quick Counter Receipt (80 mm thermal).",
+   "fieldname": "counter_print_format",
+   "fieldtype": "Link",
+   "label": "Counter Print Format",
+   "options": "Print Format"
+  },
+  {
+   "fieldname": "column_break_printing",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "auto_print",
+   "fieldtype": "Check",
+   "label": "Print Bill After Submit"
+  },
+  {
+   "default": "1",
+   "description": "Quick Counter shows each company's own items, customers and item groups (Item Defaults / Accounts / Item Group Defaults). Ticked: records linked to no company show for every company too. Untick for strictly per-company lists.",
+   "fieldname": "show_shared_items",
+   "fieldtype": "Check",
+   "label": "Show Shared Items"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-12 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Quick Entry",
+ "name": "Quick Entry Settings",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Quick Entry Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 0,
+   "role": "Quick Entry User"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "company"
+}

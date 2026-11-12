@@ -1,0 +1,88 @@
+{
+ "charts": [],
+ "content": "[{\"id\":\"QeHead0001\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\">Quick Billing</span>\",\"col\":12}},{\"id\":\"QeShort000\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Quick Counter\",\"col\":3}},{\"id\":\"QeShort001\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"New Bill\",\"col\":3}},{\"id\":\"QeShort002\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"New Stock Receipt\",\"col\":3}},{\"id\":\"QeShort003\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Quick Entries\",\"col\":3}},{\"id\":\"QeShort005\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Sales Orders\",\"col\":3}},{\"id\":\"QeShort006\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Stock Entries\",\"col\":3}},{\"id\":\"QeShort007\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Quick Entry Settings\",\"col\":3}}]",
+ "creation": "2026-11-03 17:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "sell",
+ "idx": 0,
+ "indicator_color": "",
+ "is_hidden": 0,
+ "label": "Quick Billing",
+ "links": [],
+ "modified": "2026-11-12 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Quick Entry",
+ "name": "Quick Billing",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "Quick Entry User"
+  },
+  {
+   "role": "Quick Entry Manager"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "sequence_id": 29.0,
+ "shortcuts": [
+  {
+   "color": "Green",
+   "label": "Quick Counter",
+   "link_to": "quick-counter",
+   "type": "Page"
+  },
+  {
+   "color": "Green",
+   "label": "New Bill",
+   "link_to": "Quick Entry",
+   "type": "URL",
+   "url": "/app/quick-entry/new?entry_type=Billing"
+  },
+  {
+   "color": "Blue",
+   "label": "New Stock Receipt",
+   "link_to": "Quick Entry",
+   "type": "URL",
+   "url": "/app/quick-entry/new?entry_type=Stock%20Receipt"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Quick Entries",
+   "link_to": "Quick Entry",
+   "type": "DocType"
+  },
+  {
+   "color": "Orange",
+   "doc_view": "List",
+   "label": "Sales Orders",
+   "link_to": "Sales Order",
+   "type": "DocType"
+  },
+  {
+   "color": "Purple",
+   "doc_view": "List",
+   "label": "Stock Entries",
+   "link_to": "Stock Entry",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Quick Entry Settings",
+   "link_to": "Quick Entry Settings",
+   "type": "DocType"
+  }
+ ],
+ "title": "Quick Billing"
+}

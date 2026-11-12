@@ -1,0 +1,9 @@
+/* Counter-only users: hide desk navigation that leads nowhere for them. */
+body.quick-counter-only .navbar .search-bar,
+body.quick-counter-only .navbar .dropdown-help,
+body.quick-counter-only .navbar .dropdown-notifications,
+body.quick-counter-only .navbar .sidebar-toggle-btn,
+body.quick-counter-only .navbar-brand + .navbar-breadcrumbs,
+body.quick-counter-only #navbar-breadcrumbs {
+	display: none !important;
+}
