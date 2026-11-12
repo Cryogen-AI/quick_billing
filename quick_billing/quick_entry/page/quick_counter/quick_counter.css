@@ -1470,3 +1470,606 @@
 		width: 44px;
 	}
 }
+
+/* =====================================================================
+ * Colour theme -- bright, friendly till screen.
+ * Each mode keeps its own colour (Billing green, Stock Receipt blue,
+ * Stock purple, Sales orange, Manage indigo, editing amber) and shows it
+ * as a gradient; tints are mixed from it, so light and dark mode both work.
+ * Colours only (plus radii / shadows): the layout is above.
+ * ===================================================================== */
+
+.qc {
+	--qc-g1: #22c55e;
+	--qc-g2: #059669;
+	--qc-accent: #16a34a;
+	--qc-grad: linear-gradient(135deg, var(--qc-g1) 0%, var(--qc-g2) 100%);
+	--qc-tint: color-mix(in srgb, var(--qc-accent) 10%, transparent);
+	--qc-tint-2: color-mix(in srgb, var(--qc-accent) 18%, transparent);
+	--qc-glow: color-mix(in srgb, var(--qc-accent) 30%, transparent);
+	--qc-radius: 16px;
+	--qc-surface: var(--card-bg, #fff);
+	--qc-line: var(--border-color, #eceef3);
+	--qc-soft: var(--subtle-fg, #f6f7fb);
+	--qc-shadow: 0 1px 2px rgba(17, 24, 39, 0.05), 0 8px 24px rgba(17, 24, 39, 0.06);
+}
+.qc.qc-receipt {
+	--qc-g1: #38bdf8;
+	--qc-g2: #2563eb;
+	--qc-accent: #2563eb;
+}
+.qc.qc-stockmode {
+	--qc-g1: #c084fc;
+	--qc-g2: #7c3aed;
+	--qc-accent: #7c3aed;
+}
+.qc.qc-salesmode {
+	--qc-g1: #fb923c;
+	--qc-g2: #e11d48;
+	--qc-accent: #ea580c;
+}
+.qc.qc-managemode {
+	--qc-g1: #818cf8;
+	--qc-g2: #4338ca;
+	--qc-accent: #4f46e5;
+	--qc-accent-soft: #eef2ff;
+}
+.qc.qc-editing {
+	--qc-g1: #fbbf24;
+	--qc-g2: #ea580c;
+	--qc-accent: #ea580c;
+}
+[data-theme="dark"] .qc {
+	--qc-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+/* ---- cards ---- */
+.qc .qc-card {
+	border-radius: var(--qc-radius);
+	border: 1px solid var(--qc-line);
+	box-shadow: var(--qc-shadow);
+}
+
+/* ---- mode switch ---- */
+.qc .qc-mode {
+	background: var(--qc-surface);
+	border: 1px solid var(--qc-line);
+	box-shadow: var(--qc-shadow);
+	padding: 5px;
+	gap: 4px;
+	max-width: 100%;
+}
+.qc .qc-mode-btn {
+	--qc-m: #16a34a;
+	color: var(--qc-m);
+	transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.qc .qc-mode-btn[data-mode="Stock Receipt"] {
+	--qc-m: #2563eb;
+}
+.qc .qc-mode-btn[data-mode="Stock"] {
+	--qc-m: #7c3aed;
+}
+.qc .qc-mode-btn[data-mode="Sales"] {
+	--qc-m: #ea580c;
+}
+.qc .qc-mode-btn[data-mode="Manage"] {
+	--qc-m: #4f46e5;
+}
+[data-theme="dark"] .qc .qc-mode-btn {
+	color: color-mix(in srgb, var(--qc-m) 55%, #fff);
+}
+.qc .qc-mode-btn:hover {
+	background: color-mix(in srgb, var(--qc-m) 10%, transparent);
+}
+.qc .qc-mode-btn.active,
+[data-theme="dark"] .qc .qc-mode-btn.active {
+	background: var(--qc-grad);
+	color: #fff;
+	box-shadow: 0 6px 16px var(--qc-glow);
+}
+
+/* ---- company / inputs ---- */
+.qc .frappe-control input.form-control,
+.qc .qc-pane-tools .form-control,
+.qc .qc-sales-dates input,
+.qc .qc-stock-search {
+	border-radius: 12px;
+	border: 2px solid transparent;
+	background-color: var(--control-bg, #f3f4f8);
+	box-shadow: none;
+	transition: border-color 0.15s, box-shadow 0.15s;
+}
+.qc .frappe-control input.form-control:focus,
+.qc .qc-pane-tools .form-control:focus,
+.qc .qc-sales-dates input:focus,
+.qc .qc-stock-search:focus {
+	border-color: var(--qc-accent);
+	box-shadow: 0 0 0 4px var(--qc-tint);
+	outline: none;
+}
+.qc .qc-company input.form-control {
+	background-color: var(--qc-surface);
+	border-color: var(--qc-line);
+	font-weight: 600;
+}
+
+/* ---- search ---- */
+.qc .qc-search-control input.form-control {
+	height: 50px;
+	padding-left: 46px;
+	border-radius: 14px;
+	background-color: var(--qc-tint);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: 15px center;
+	font-weight: 500;
+}
+.qc .qc-search-control input.form-control:focus {
+	background-color: var(--qc-surface);
+}
+.qc .btn.qc-new-item {
+	height: 50px;
+	border: 0;
+	border-radius: 14px;
+	background: var(--qc-tint-2);
+	color: var(--qc-accent);
+	font-weight: 700;
+	box-shadow: none;
+}
+[data-theme="dark"] .qc .btn.qc-new-item {
+	color: color-mix(in srgb, var(--qc-accent) 50%, #fff);
+}
+
+/* ---- cart ---- */
+.qc .qc-head {
+	border-bottom: 0;
+	border-radius: 10px;
+	background: var(--qc-soft);
+	color: var(--text-muted, #6b7280);
+}
+.qc .qc-line {
+	margin: 6px 0;
+	border: 1px solid var(--qc-line);
+	border-left: 4px solid var(--qc-accent);
+	border-radius: 14px;
+	background: var(--qc-surface);
+	transition: box-shadow 0.15s, transform 0.15s;
+}
+.qc .qc-line:hover {
+	box-shadow: 0 6px 16px rgba(17, 24, 39, 0.06);
+}
+.qc .qc-line.qc-flash {
+	background: var(--qc-tint);
+}
+.qc .qc-item-name {
+	font-weight: 600;
+}
+.qc .qc-tag {
+	background: linear-gradient(135deg, #f472b6, #db2777);
+	color: #fff;
+	border-radius: 999px;
+}
+.qc .qc-qty-box {
+	border: 0;
+	border-radius: 999px;
+	background: var(--qc-tint);
+	padding: 3px;
+}
+.qc .qc-step {
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	border: 0;
+	background: var(--qc-grad);
+	color: #fff;
+	font-weight: 700;
+	font-size: 18px;
+	line-height: 1;
+	box-shadow: 0 3px 8px var(--qc-glow);
+	transition: transform 0.08s;
+}
+.qc .qc-step:active {
+	transform: scale(0.9);
+}
+.qc .qc-in-qty {
+	background: transparent;
+	font-weight: 700;
+	color: var(--text-color, #111827);
+}
+.qc .qc-in-rate {
+	border-radius: 10px;
+	border: 2px solid transparent;
+	background: var(--qc-soft);
+	font-weight: 600;
+}
+.qc .qc-in-rate:focus {
+	border-color: var(--qc-accent);
+	outline: none;
+}
+.qc .qc-amount {
+	color: var(--qc-accent);
+	font-weight: 700;
+}
+[data-theme="dark"] .qc .qc-amount {
+	color: color-mix(in srgb, var(--qc-accent) 55%, #fff);
+}
+.qc .qc-remove {
+	width: 30px;
+	height: 30px;
+	border-radius: 50%;
+	background: color-mix(in srgb, #e11d48 10%, transparent);
+	color: #e11d48;
+}
+.qc .qc-remove:hover {
+	background: #e11d48;
+	color: #fff;
+}
+.qc .qc-line-edit,
+.qc .qc-stock-actions .qc-item-edit {
+	color: var(--qc-accent);
+}
+.qc .qc-stock-chip.ok {
+	background: color-mix(in srgb, #16a34a 12%, transparent);
+}
+.qc .qc-empty-icon {
+	width: 76px;
+	height: 76px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: var(--qc-grad);
+	color: #fff;
+	box-shadow: 0 10px 24px var(--qc-glow);
+}
+.qc .qc-empty-icon .icon {
+	--icon-stroke: #fff;
+	stroke: #fff;
+}
+
+/* ---- side: customer, totals, submit ---- */
+.qc .qc-label {
+	font-weight: 600;
+}
+.qc .btn.qc-new-customer:not(.qc-pane-new) {
+	border: 0;
+	border-radius: 12px;
+	background: var(--qc-tint-2);
+	color: var(--qc-accent);
+}
+.qc .qc-warehouse {
+	border-radius: 12px;
+	background: var(--qc-soft);
+	padding: 8px 10px;
+	border-top: 0;
+}
+.qc .qc-wh-icon {
+	color: var(--qc-accent);
+}
+.qc .qc-totals {
+	position: relative;
+	overflow: hidden;
+	padding: 14px 16px;
+	border-radius: 16px;
+	background: var(--qc-grad);
+	color: #fff;
+	box-shadow: 0 10px 24px var(--qc-glow);
+}
+.qc .qc-totals::after {
+	content: "";
+	position: absolute;
+	right: -50px;
+	top: -60px;
+	width: 170px;
+	height: 170px;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.12);
+	pointer-events: none;
+}
+.qc .qc-totals > div,
+.qc .qc-totals span,
+.qc .qc-tax-lines span,
+.qc .qc-tax-lines > div {
+	position: relative;
+	color: rgba(255, 255, 255, 0.88);
+}
+.qc .qc-totals b,
+.qc .qc-tax-lines b,
+.qc .qc-grand span,
+.qc .qc-grand b {
+	color: #fff;
+}
+.qc .qc-tax-lines,
+.qc .qc-grand {
+	border-color: rgba(255, 255, 255, 0.3) !important;
+}
+.qc .qc-totals .qc-hint {
+	position: relative;
+	color: rgba(255, 255, 255, 0.85);
+}
+.qc .qc-totals .qc-warn {
+	color: #fff;
+	background: rgba(127, 29, 29, 0.35);
+	border-color: transparent;
+	border-radius: 8px;
+}
+.qc .qc-total.qc-pending {
+	opacity: 0.7;
+}
+.qc .btn.qc-submit {
+	border: 0 !important;
+	border-radius: 14px;
+	background: var(--qc-grad) !important;
+	color: #fff !important;
+	font-weight: 700;
+	box-shadow: 0 8px 20px var(--qc-glow);
+	transition: transform 0.08s, filter 0.15s;
+}
+.qc .btn.qc-submit:hover {
+	filter: brightness(1.05);
+}
+.qc .btn.qc-submit:active {
+	transform: scale(0.98);
+}
+.qc .qc-done {
+	border-radius: 14px;
+	border: 0;
+	background: color-mix(in srgb, #16a34a 10%, transparent);
+}
+
+/* ---- pinned bar (phones) ---- */
+.qc .qc-mobile-bar {
+	border-top: 0;
+	border-radius: 20px 20px 0 0;
+	box-shadow: 0 -8px 26px rgba(17, 24, 39, 0.12);
+}
+.qc .qc-mobile-bar .qc-total {
+	color: var(--qc-accent);
+}
+[data-theme="dark"] .qc .qc-mobile-bar .qc-total {
+	color: color-mix(in srgb, var(--qc-accent) 55%, #fff);
+}
+
+/* ---- recent ---- */
+.qc .qc-recent-head,
+.qc .qc-stock-title,
+.qc .qc-sales-title {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.qc .qc-recent-head > :first-child::before,
+.qc .qc-sales-title::before {
+	content: "";
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	margin-right: 8px;
+	border-radius: 3px;
+	background: var(--qc-grad);
+	vertical-align: middle;
+}
+.qc .qc-sales-title::before {
+	margin-right: 0;
+}
+.qc .qc-recent-row {
+	margin: 6px 0;
+	border: 1px solid var(--qc-line);
+	border-radius: 12px;
+	transition: background 0.15s;
+}
+.qc .qc-recent-row:hover {
+	background: var(--qc-soft);
+	text-decoration: none;
+}
+.qc .qc-link {
+	padding: 3px 10px;
+	border-radius: 999px;
+	background: var(--qc-tint);
+	color: var(--qc-accent);
+	font-weight: 600;
+}
+.qc .indicator-pill.green {
+	background: linear-gradient(135deg, #22c55e, #059669);
+	color: #fff;
+}
+.qc .indicator-pill.blue {
+	background: linear-gradient(135deg, #38bdf8, #2563eb);
+	color: #fff;
+}
+.qc .indicator-pill.green::before,
+.qc .indicator-pill.blue::before {
+	background: #fff;
+}
+
+/* ---- stock ---- */
+.qc .qc-stock-cols,
+.qc .qc-mhead,
+.qc .qc-shead {
+	border-radius: 10px;
+	background: var(--qc-soft);
+	border-bottom: 0;
+}
+.qc .qc-stock-row:not(.qc-stock-cols):hover,
+.qc .qc-mrow:not(.qc-mhead):hover,
+.qc .qc-srow:not(.qc-shead):hover {
+	background: var(--qc-tint);
+}
+.qc .qc-stock-qty {
+	font-weight: 700;
+	border-radius: 999px;
+}
+.qc .btn.qc-stock-new,
+.qc .btn.qc-pane-new {
+	border: 0;
+	border-radius: 12px;
+	background: var(--qc-grad) !important;
+	color: #fff !important;
+	font-weight: 700;
+	box-shadow: 0 6px 14px var(--qc-glow);
+}
+.qc .btn.qc-stock-refresh {
+	border: 0;
+	border-radius: 12px;
+	background: var(--qc-tint);
+	color: var(--qc-accent);
+}
+.qc .qc-stock-actions .btn {
+	border: 0;
+	border-radius: 10px;
+	font-weight: 700;
+}
+.qc .qc-stock-actions .btn.qc-stock-bill {
+	background: color-mix(in srgb, #16a34a 14%, transparent);
+	color: #15803d;
+}
+.qc .qc-stock-actions .btn.qc-stock-recv {
+	background: color-mix(in srgb, #2563eb 14%, transparent);
+	color: #1d4ed8;
+}
+.qc .qc-stock-actions .btn.qc-item-edit {
+	background: var(--qc-tint);
+}
+[data-theme="dark"] .qc .qc-stock-actions .btn.qc-stock-bill {
+	color: #86efac;
+}
+[data-theme="dark"] .qc .qc-stock-actions .btn.qc-stock-recv {
+	color: #93c5fd;
+}
+.qc .qc-check input {
+	accent-color: var(--qc-accent);
+}
+
+/* ---- sales ---- */
+.qc .btn.qc-range {
+	border: 0;
+	border-radius: 999px;
+	background: var(--qc-tint);
+	color: var(--qc-accent);
+	font-weight: 600;
+	padding: 5px 14px;
+}
+[data-theme="dark"] .qc .btn.qc-range {
+	color: color-mix(in srgb, var(--qc-accent) 55%, #fff);
+}
+.qc .btn.qc-range.active {
+	background: var(--qc-grad) !important;
+	color: #fff !important;
+	box-shadow: 0 4px 12px var(--qc-glow);
+}
+.qc .qc-stat {
+	position: relative;
+	overflow: hidden;
+	border: 0;
+	color: #fff;
+	box-shadow: 0 10px 22px rgba(17, 24, 39, 0.12);
+}
+.qc .qc-stat::after {
+	content: "";
+	position: absolute;
+	right: -24px;
+	bottom: -36px;
+	width: 100px;
+	height: 100px;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.15);
+	pointer-events: none;
+}
+.qc .qc-sales-stats .qc-stat:nth-child(1) {
+	background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+}
+.qc .qc-sales-stats .qc-stat:nth-child(2) {
+	background: linear-gradient(135deg, #a855f7, #6d28d9);
+}
+.qc .qc-sales-stats .qc-stat:nth-child(3) {
+	background: linear-gradient(135deg, #14b8a6, #0f766e);
+}
+.qc .qc-sales-stats .qc-stat:nth-child(4) {
+	background: linear-gradient(135deg, #fb923c, #e11d48);
+}
+.qc .qc-stat span,
+.qc .qc-stat .qc-hint {
+	position: relative;
+	color: rgba(255, 255, 255, 0.88) !important;
+	text-transform: uppercase;
+	letter-spacing: 0.5px;
+	font-weight: 600;
+}
+.qc .qc-stat .qc-hint {
+	text-transform: none;
+	letter-spacing: 0;
+}
+.qc .qc-stat b,
+.qc .qc-stat-main b {
+	position: relative;
+	color: #fff !important;
+}
+.qc .qc-sales-card {
+	border-top: 4px solid var(--qc-accent);
+}
+.qc .qc-sales-grid .qc-sales-card:nth-child(2) {
+	border-top-color: #7c3aed;
+}
+.qc .qc-sales-users {
+	border-top-color: #0d9488;
+}
+.qc .qc-sbar {
+	height: 6px;
+	border-radius: 999px;
+	background: var(--qc-grad);
+}
+.qc .qc-sales-note {
+	padding: 8px 12px;
+	border-radius: 10px;
+	background: var(--qc-tint);
+}
+
+/* ---- manage ---- */
+.qc .qc-sub {
+	display: inline-flex;
+	gap: 4px;
+	padding: 4px;
+	border: 1px solid var(--qc-line);
+	border-bottom: 1px solid var(--qc-line);
+	border-radius: 999px;
+	background: var(--qc-surface);
+	box-shadow: var(--qc-shadow);
+	align-self: flex-start;
+	max-width: 100%;
+	overflow-x: auto;
+}
+.qc .qc-sub-btn {
+	border: 0;
+	border-radius: 999px;
+	padding: 7px 16px;
+	color: var(--qc-accent);
+	font-weight: 600;
+	margin: 0;
+}
+[data-theme="dark"] .qc .qc-sub-btn {
+	color: color-mix(in srgb, var(--qc-accent) 55%, #fff);
+}
+.qc .qc-sub-btn.active,
+[data-theme="dark"] .qc .qc-sub-btn.active {
+	background: var(--qc-grad);
+	color: #fff;
+	border-bottom-color: transparent;
+	box-shadow: 0 4px 12px var(--qc-glow);
+}
+.qc .btn.qc-more,
+.qc .btn.qc-stock-more {
+	border: 0;
+	border-radius: 999px;
+	background: var(--qc-tint);
+	color: var(--qc-accent);
+	font-weight: 600;
+	padding: 5px 16px;
+}
+
+/* ---- edit banner ---- */
+.qc .qc-edit-note {
+	border-radius: 12px;
+	border: 0;
+	background: var(--qc-tint-2);
+}
