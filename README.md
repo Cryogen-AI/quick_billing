@@ -142,6 +142,28 @@ company clears the screen.
 bench --site <site> run-tests --app quick_billing
 ```
 
+### Install as an app (phones and tablets)
+
+Switched per company: **Enable Web App** in Quick Entry Settings (section *Web App
+(Phones and Tablets)*, on by default). A user gets the offer when a company
+they work for has it ticked -- their Company User Permissions, or any set-up
+company when they have none -- so companies sharing one site decide for their
+own users. Unticked for all their companies: no offer, and the browser's
+service worker of the app is removed on the next visit.
+
+On a phone or tablet, the Quick Counter page (`/app/quick-counter`) offers **Install**:
+Android / Chrome shows the browser's install dialog, iPhone / iPad shows how
+to use *Share → Add to Home Screen*. The app opens full screen from the home
+screen, straight on the counter page, with its own icon. "Not now" hides the
+offer for 14 days; the page's menu keeps **Install App**. Desktops are not
+asked. Needs HTTPS (as on Frappe Cloud).
+
+- Manifest and icons: `quick_billing/public/pwa/manifest.json`, `public/images/pwa/`.
+- Service worker: served at `/qb-sw.js` (`quick_billing/pwa.py`). It only shows an
+  offline page when there is no network; it caches nothing.
+- Every counter app carries its own copy; on a site with several, the first
+  one loaded registers the worker and each page installs as its own app.
+
 ### License
 
 mit

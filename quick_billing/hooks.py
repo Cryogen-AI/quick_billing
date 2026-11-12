@@ -19,7 +19,7 @@ required_apps = ["erpnext"]
 add_to_apps_screen = [
 	{
 		"name": "quick_billing",
-		"logo": "/assets/quick_billing/images/quick-counter.svg",
+		"logo": "/assets/quick_billing/images/pwa/logo.png",
 		"title": "Quick Counter",
 		"route": "/quick-counter",
 		"has_permission": "quick_billing.quick_entry.setup.counter_app_permission",
@@ -34,8 +34,8 @@ website_redirects = [
 # ------------------
 
 # Counter-only users are kept on their counter page.
-app_include_js = ["qb_counter_lock.bundle.js"]
-app_include_css = ["qb_counter_lock.bundle.css"]
+app_include_js = ["qb_counter_lock.bundle.js", "qb_counter_pwa.bundle.js"]
+app_include_css = ["qb_counter_lock.bundle.css", "qb_counter_pwa.bundle.css"]
 
 # Installation
 # ------------
@@ -52,7 +52,7 @@ after_app_install = "quick_billing.quick_entry.setup.after_app_install"
 # Permissions / boot
 # ------------------
 
-boot_session = "quick_billing.quick_entry.setup.boot_session"
+boot_session = ["quick_billing.quick_entry.setup.boot_session", "quick_billing.pwa.boot_session"]
 
 # Document Events
 # ---------------
@@ -69,3 +69,7 @@ doc_events = {
 		"on_update": "quick_billing.quick_entry.setup.restore_customer_flags",
 	},
 }
+
+# Install as an app on phones and tablets (PWA): the service worker is
+# served at /qb-sw.js; see quick_billing/pwa.py.
+page_renderer = ["quick_billing.pwa.ServiceWorkerPage"]

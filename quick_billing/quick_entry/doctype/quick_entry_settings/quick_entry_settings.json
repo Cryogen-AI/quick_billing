@@ -37,7 +37,9 @@
   "printing_section",
   "counter_print_format",
   "column_break_printing",
-  "auto_print"
+  "auto_print",
+  "web_app_section",
+  "enable_web_app"
  ],
  "fields": [
   {
@@ -239,11 +241,24 @@
    "fieldname": "show_shared_items",
    "fieldtype": "Check",
    "label": "Show Shared Items"
+  },
+  {
+   "fieldname": "web_app_section",
+   "fieldtype": "Section Break",
+   "label": "Web App (Phones and Tablets)",
+   "collapsible": 0
+  },
+  {
+   "fieldname": "enable_web_app",
+   "fieldtype": "Check",
+   "default": "1",
+   "label": "Enable Web App",
+   "description": "Users of this company get Install on the Quick Counter page on phones and tablets: it installs as an app with its own icon on the home screen and opens full screen. Untick to not offer it (an app already installed keeps working as a shortcut until removed)."
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-12 12:00:00.000000",
+ "modified": "2026-11-12 19:30:00.000000",
  "modified_by": "Administrator",
  "module": "Quick Entry",
  "name": "Quick Entry Settings",
