@@ -904,16 +904,29 @@ class QuickCounter {
 	// Printing (as the system: a cashier has no Sales Order print access)
 	// -----------------------------------------------------------------
 
-	print_entry(name) {
+	// Print Method (Quick Entry Settings): Print Screen, Direct (PC) -- the same
+	// print, sent straight to the default printer by Chrome / Edge started with
+	// --kiosk-printing --, RawBT (Android) -- receipt text to the RawBT app, which
+	// prints at once on its Bluetooth / USB printer --, or Auto (RawBT on
+	// Android, Direct elsewhere). After billing nothing waits for the printer.
+	print_entry(name, after_billing) {
 		if (!name) return;
-		frappe
-			.call({
-				method: `${QC_API}.get_print_html`,
-				args: { name },
-				freeze: true,
-				freeze_message: __("Preparing print…"),
-			})
-			.then(({ message }) => message && print_html(message.html));
+		const html = () =>
+			frappe
+				.call({
+					method: `${QC_API}.get_print_html`,
+					args: { name },
+					freeze: !after_billing,
+					freeze_message: __("Preparing print…"),
+				})
+				.then(({ message }) =>
+					message && print_html(message.html, () => after_billing && this.focus_search())
+				);
+		if (counter_print_method(this.defaults) !== "RawBT (Android)") return html();
+		frappe.call({ method: `${QC_API}.get_receipt_text`, args: { name } }).then(({ message }) => {
+			if (message && message.text) print_rawbt(message.text);
+			else html(); // a Stock Receipt: the normal print
+		});
 	}
 
 	show_result(r) {
@@ -1775,7 +1788,8 @@ class QuickCounter {
 				const result = message;
 				this.clear();
 				this.show_result(result);
-				if (result.auto_print && result.entry_type === "Billing") this.print_entry(result.name);
+				this.focus_search(); // ready for the next bill at once; printing runs on its own
+				if (result.auto_print && result.entry_type === "Billing") this.print_entry(result.name, true);
 				this.load_recent();
 				this.load_stock();
 				if (editing && this.mode === "Manage") this.load_pane("bills");
@@ -1813,7 +1827,25 @@ function pdf_url(name) {
 // Print without leaving the counter: the bill goes into a hidden frame and
 // the browser's print dialog opens (pick the receipt printer once; Chrome
 // remembers it).
-function print_html(html) {
+// "Auto" -> RawBT on Android, Direct elsewhere.
+function counter_print_method(defaults) {
+	const method = (defaults && defaults.print_method) || "Print Screen";
+	if (method !== "Auto") return method;
+	return /Android/i.test(navigator.userAgent || "") ? "RawBT (Android)" : "Direct (PC)";
+}
+
+// Receipt text to the RawBT app (Android): it prints at once on the printer set
+// up in RawBT, with no print window. Without RawBT, Android offers to install it.
+function print_rawbt(text) {
+	const a = document.createElement("a");
+	a.href = `intent:${encodeURIComponent(text)}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
+	a.style.display = "none";
+	document.body.appendChild(a);
+	a.click();
+	setTimeout(() => a.remove(), 1000);
+}
+
+function print_html(html, done) {
 	const old = document.getElementById("qc-print-frame");
 	if (old) old.remove();
 	const frame = document.createElement("iframe");
@@ -1836,7 +1868,8 @@ function print_html(html) {
 		// Let fonts and images (logo) settle first.
 		setTimeout(() => {
 			frame.contentWindow.focus();
-			frame.contentWindow.print();
+			frame.contentWindow.print(); // returns once printed (or the window is closed)
+			if (done) setTimeout(done, 0);
 		}, 250);
 	};
 	// The print view's own "Print / Get PDF" bar must never reach the paper.

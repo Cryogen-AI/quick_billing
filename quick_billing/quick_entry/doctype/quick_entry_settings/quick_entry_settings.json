@@ -38,6 +38,9 @@
   "counter_print_format",
   "column_break_printing",
   "auto_print",
+  "print_method",
+  "receipt_width",
+  "print_help",
   "web_app_section",
   "enable_web_app"
  ],
@@ -236,6 +239,30 @@
    "label": "Print Bill After Submit"
   },
   {
+   "fieldname": "print_method",
+   "fieldtype": "Select",
+   "label": "Print Method",
+   "options": "Print Screen\nAuto\nDirect (PC)\nRawBT (Android)",
+   "default": "Print Screen",
+   "description": "Print Screen: the browser's print window (pick printer / PDF). Direct (PC): straight to the PC's default printer, no window -- start Chrome / Edge (or the installed app) with --kiosk-printing. RawBT (Android): straight to a Bluetooth / USB receipt printer through the free RawBT app, no window and no PDF. Auto: RawBT on Android phones and tablets, Direct on PCs."
+  },
+  {
+   "fieldname": "receipt_width",
+   "fieldtype": "Select",
+   "label": "Receipt Paper (RawBT)",
+   "options": "80 mm\n58 mm",
+   "default": "80 mm",
+   "depends_on": "eval:['Auto','RawBT (Android)'].includes(doc.print_method)",
+   "description": "Width of the roll in the Android receipt printer: 80 mm prints 48 characters a line, 58 mm prints 32."
+  },
+  {
+   "fieldname": "print_help",
+   "fieldtype": "HTML",
+   "label": "Print Setup",
+   "depends_on": "eval:doc.print_method && doc.print_method!='Print Screen'",
+   "options": "<div class=\"small text-muted\"><b>Android:</b> install <b>RawBT</b> (Google Play), pair the printer in it and press its Test button once. <b>PC:</b> make the receipt printer the default printer, then add <code>--kiosk-printing</code> to the Chrome / Edge shortcut (Properties &rarr; Target) and open the counter from that shortcut.</div>"
+  },
+  {
    "default": "1",
    "description": "Quick Counter shows each company's own items, customers and item groups (Item Defaults / Accounts / Item Group Defaults). Ticked: records linked to no company show for every company too. Untick for strictly per-company lists.",
    "fieldname": "show_shared_items",
@@ -258,7 +285,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-12 19:30:00.000000",
+ "modified": "2026-11-12 21:40:00.000000",
  "modified_by": "Administrator",
  "module": "Quick Entry",
  "name": "Quick Entry Settings",

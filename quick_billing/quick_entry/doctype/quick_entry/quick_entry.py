@@ -28,6 +28,7 @@ from frappe.utils import add_days, cint, flt, getdate
 
 from quick_billing.integrations import bill_senders, can_send_bills
 from quick_billing.phone import validate_phone
+from quick_billing import receipt_printer
 from quick_billing.quick_entry import user_permissions as up
 from quick_billing.quick_entry.company_masters import (
 	belongs_to,
@@ -754,6 +755,7 @@ def get_defaults(company):
 		# Item-level tax for new items (the bill's template is fixed in the settings).
 		"item_tax_template": settings.get("item_tax_template"),
 		"auto_print": cint(settings.get("auto_print")),
+		**receipt_printer.print_defaults(settings),
 		# GST sites (India Compliance): show the HSN/SAC field on new items.
 		"hsn_field": cint(frappe.get_meta("Item").has_field("gst_hsn_code")),
 		# Mandatory only when GST Settings > "Validate HSN/SAC Code" is on.
@@ -1985,6 +1987,19 @@ def get_print_html(name):
 	with as_system():
 		html = frappe.get_print(doctype, docname, print_format)
 	return {"doctype": doctype, "name": docname, "print_format": print_format, "html": html}
+
+
+@frappe.whitelist()
+def get_receipt_text(name):
+	"""The bill as receipt-printer text, for RawBT on Android (prints at once, no
+	print window). None for a Stock Receipt: that prints the normal way."""
+	doctype, docname, _print_format = _print_target(name)
+	if doctype != "Sales Order":
+		return {"text": None}
+	with as_system():
+		doc = frappe.get_doc(doctype, docname)
+	width = receipt_printer.columns(get_settings(doc.company))
+	return {"doctype": doctype, "name": docname, "text": receipt_printer.sales_receipt(doc, width)}
 
 
 @frappe.whitelist()

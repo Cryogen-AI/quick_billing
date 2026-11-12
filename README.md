@@ -167,3 +167,23 @@ asked. Needs HTTPS (as on Frappe Cloud).
 ### License
 
 mit
+
+### Printing without the print window
+
+Settings → Printing → **Print Method** (per company):
+
+| Method | What happens |
+|---|---|
+| Print Screen | the browser's print window (as before) |
+| Direct (PC) | straight to the PC's default printer, no window, when Chrome / Edge runs with `--kiosk-printing` |
+| RawBT (Android) | the receipt goes to the free **RawBT** app and prints on its Bluetooth / USB receipt printer, with no window and no PDF |
+| Auto | RawBT on Android phones / tablets, Direct on PCs |
+
+After a bill the screen is ready for the next one at once; printing runs on its own.
+RawBT receipts are built by `receipt_printer.py` (the same file in every counter app).
+
+* **Android:** install RawBT from Google Play, pick the printer in it and print its test
+  page once. Set **Receipt Paper (RawBT)** to 58 mm or 80 mm.
+* **PC:** make the receipt printer the default printer (not "Save as PDF"), then add
+  `--kiosk-printing` to the Chrome / Edge shortcut (Properties → Target) and open the
+  counter (or the installed app) from that shortcut.
