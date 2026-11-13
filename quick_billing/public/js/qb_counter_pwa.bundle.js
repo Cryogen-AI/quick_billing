@@ -11,6 +11,15 @@
  * (opened from the home screen) or for 14 days after "Not now"; the page's
  * menu keeps an "Install App" entry.
  *
+ * Several counter apps on one site install side by side as separate apps:
+ * each has its own scope (/app/<page>, the same as in its manifest) and its
+ * own service worker registered for that scope only. Workers an older version
+ * registered for the whole site ("/") are removed, as they made the apps
+ * replace each other.
+ *
+ * Opening a counter page with ?install=1 (the links in the welcome email and
+ * on /install-apps) offers the install at once.
+ *
  * Every counter app ships this same script; whichever copy loads first does
  * the work.
  */
@@ -20,6 +29,9 @@
 	window.__counter_pwa_installed = true;
 
 	const SNOOZE_DAYS = 14;
+	// Workers of every counter app (older versions registered them for "/").
+	const COUNTER_WORKERS = ["/calc-sw.js", "/qb-sw.js", "/bc-sw.js", "/cw-sw.js"];
+	let wants_install = /[?&]install=1\b/.test(window.location.search);
 	let deferred_prompt = null;
 	let active = null; // {page, title, manifest, sw, icon, theme_color}
 
@@ -61,6 +73,10 @@
 		event.preventDefault();
 		deferred_prompt = event;
 		refresh();
+		if (wants_install && active) {
+			wants_install = false;
+			show_banner(true);
+		}
 	});
 	window.addEventListener("appinstalled", () => {
 		deferred_prompt = null;
@@ -73,7 +89,10 @@
 		const pwa = (frappe.boot && frappe.boot.counter_pwa) || {};
 		const route = (frappe.get_route && frappe.get_route()) || [];
 		const page = route[0];
-		return page && pwa[page] ? Object.assign({ page }, pwa[page]) : null;
+		if (!page || !pwa[page]) return null;
+		const counter = Object.assign({ page }, pwa[page]);
+		counter.scope = counter.scope || `/app/${page}`;
+		return counter;
 	}
 
 	function head_tag(tag, attrs, id) {
@@ -102,7 +121,7 @@
 		);
 		head_tag("meta", { name: "apple-mobile-web-app-title", content: counter.title }, "counter-pwa-apple-title");
 		if ("serviceWorker" in navigator && window.isSecureContext) {
-			navigator.serviceWorker.register(counter.sw, { scope: "/" }).catch(() => {});
+			navigator.serviceWorker.register(counter.sw, { scope: counter.scope }).catch(() => {});
 		}
 	}
 
@@ -132,8 +151,29 @@
 		if (!counter) return hide_banner();
 		activate(counter);
 		setTimeout(() => add_menu_item(counter), 300);
+		if (wants_install && !is_standalone()) return offer_install();
 		if (is_standalone() || snoozed(counter.page)) return hide_banner();
 		if (deferred_prompt || is_ios()) show_banner(false);
+	}
+
+	// Opened with ?install=1: offer the install now (Android waits a moment
+	// for the browser to allow it; without that, say where the menu item is).
+	function offer_install() {
+		if (deferred_prompt || is_ios()) {
+			wants_install = false;
+			return show_banner(true);
+		}
+		setTimeout(() => {
+			if (!wants_install || deferred_prompt || is_standalone()) return;
+			wants_install = false;
+			frappe.msgprint({
+				title: __("Install {0}", [active ? active.title : ""]),
+				message: __(
+					"Open your browser's menu and tap <b>Install app</b> or <b>Add to Home screen</b>. If it isn't there, this app is already installed on this device."
+				),
+				indicator: "blue",
+			});
+		}, 4000);
 	}
 
 	function hide_banner() {
@@ -193,30 +233,36 @@
 		store.set(snooze_key(page), String(Date.now() + SNOOZE_DAYS * 86400000));
 	}
 
-	// Enable Web App is off for every company of the user (see pwa.py): no
-	// counter is offered, and a worker an earlier visit registered is removed.
-	function drop_disabled_worker() {
+	// Remove counter workers that must go:
+	// - registered for the whole site by an older version (the apps replaced
+	//   each other's worker there), and
+	// - of an app whose Enable Web App is off for every company of the user
+	//   (see pwa.py).
+	function drop_old_workers() {
+		if (!("serviceWorker" in navigator)) return;
 		const off = (frappe.boot && frappe.boot.counter_pwa_off) || [];
-		const on = Object.keys((frappe.boot && frappe.boot.counter_pwa) || {});
-		if (!off.length || on.length || !("serviceWorker" in navigator)) return;
+		const site_root = `${window.location.origin}/`;
 		navigator.serviceWorker
 			.getRegistrations()
 			.then((registrations) =>
 				registrations.forEach((registration) => {
 					const worker = registration.active || registration.waiting || registration.installing;
-					if (worker && off.includes(new URL(worker.scriptURL).pathname)) registration.unregister();
+					if (!worker) return;
+					const script = new URL(worker.scriptURL).pathname;
+					if (!COUNTER_WORKERS.includes(script) && !off.includes(script)) return;
+					if (registration.scope === site_root || off.includes(script)) registration.unregister();
 				})
 			)
 			.catch(() => {});
 	}
 
 	$(document).on("app_ready", () => {
-		drop_disabled_worker();
+		drop_old_workers();
 		refresh();
 		frappe.router && frappe.router.on("change", () => setTimeout(refresh, 50));
 	});
 	$(document).on("page-change", () => setTimeout(refresh, 50));
 
 	// For support / testing in the browser console.
-	window.counter_pwa = { refresh, show: () => show_banner(true), is_touch_device, is_standalone };
+	window.counter_pwa = { refresh, show: () => show_banner(true), is_touch_device, is_standalone, drop_old_workers };
 })();

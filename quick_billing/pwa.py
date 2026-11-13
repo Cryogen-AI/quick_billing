@@ -5,8 +5,9 @@
 
 - The manifest (public/pwa/manifest.json) names the app, its icons and the
   page it opens: /app/quick-counter.
-- A small service worker, served at /qb-sw.js so it may cover the whole
-  site (a worker under /assets/ could only control /assets/), makes the app
+- A small service worker, served at /qb-sw.js (a worker under /assets/
+  could only control /assets/) and registered for the app's own scope
+  /app/quick-counter only, makes the app
   installable and shows an offline page when the network is gone. It only
   handles page loads; every other request goes to the server untouched, and
   nothing is cached.
@@ -32,6 +33,8 @@ PWA = {
 		"sw": "/qb-sw.js",
 		"icon": "/assets/quick_billing/images/pwa/apple-touch-icon.png",
 		"theme_color": "#0a5cff",
+		# Own scope: several counter apps install side by side on one device.
+		"scope": "/app/quick-counter",
 	},
 }
 

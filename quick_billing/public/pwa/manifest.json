@@ -4,7 +4,7 @@
 	"short_name": "Quick Counter",
 	"description": "Bill a customer or receive stock with minimal data.",
 	"start_url": "/app/quick-counter",
-	"scope": "/",
+	"scope": "/app/quick-counter",
 	"display": "standalone",
 	"orientation": "any",
 	"background_color": "#ffffff",
