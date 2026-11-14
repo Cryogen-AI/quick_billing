@@ -12,6 +12,7 @@ frappe.ui.form.on("Quick Entry", {
 		frm.set_query("warehouse", () => ({
 			filters: { company: frm.doc.company, is_group: 0 },
 		}));
+		frm.set_query("mode_of_payment", () => ({ filters: { enabled: 1 } }));
 		frm.set_query("item_group", "items", () => ({ filters: { is_group: 0 } }));
 		frm.set_query("item_tax_template", "items", () => ({
 			filters: { company: frm.doc.company },

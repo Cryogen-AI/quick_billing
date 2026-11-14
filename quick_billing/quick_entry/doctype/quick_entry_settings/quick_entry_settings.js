@@ -12,6 +12,7 @@ frappe.ui.form.on("Quick Entry Settings", {
 		frm.set_query("difference_account", by_company({ is_group: 0 }));
 		frm.set_query("taxes_and_charges", by_company());
 		frm.set_query("item_tax_template", by_company());
+		frm.set_query("default_mode_of_payment", () => ({ filters: { enabled: 1 } }));
 		frm.set_query("price_list", () => ({ filters: { selling: 1, enabled: 1 } }));
 		frm.set_query("customer_group", () => ({ filters: { is_group: 0 } }));
 		frm.set_query("territory", () => ({ filters: { is_group: 0 } }));

@@ -32,6 +32,10 @@
   "total_taxes_and_charges",
   "grand_total",
   "rounded_total",
+  "payment_section",
+  "mode_of_payment",
+  "column_break_payment",
+  "payment_entry",
   "references_section",
   "sales_order",
   "stock_entry",
@@ -284,6 +288,34 @@
    "no_copy": 1,
    "options": "currency",
    "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.entry_type=='Billing'",
+   "fieldname": "payment_section",
+   "fieldtype": "Section Break",
+   "label": "Payment"
+  },
+  {
+   "fieldname": "mode_of_payment",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Mode of Payment",
+   "no_copy": 0,
+   "options": "Mode of Payment",
+   "description": "Leave empty for a bill paid later (credit). With a mode, a Payment Entry for the full bill is made on submit."
+  },
+  {
+   "fieldname": "column_break_payment",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "payment_entry",
+   "fieldtype": "Link",
+   "label": "Payment Entry",
+   "no_copy": 1,
+   "options": "Payment Entry",
+   "read_only": 1,
+   "depends_on": "eval:doc.payment_entry"
   }
  ],
  "index_web_pages_for_search": 0,

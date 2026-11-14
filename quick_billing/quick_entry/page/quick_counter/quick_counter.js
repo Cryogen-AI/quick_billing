@@ -110,6 +110,10 @@ class QuickCounter {
 								</div>
 								<div class="qc-label">${__("WhatsApp Number")}</div>
 								<div class="qc-whatsapp"></div>
+								<div class="qc-pay-wrap">
+									<div class="qc-label">${__("Payment")}</div>
+									<div class="qc-pay-modes" role="radiogroup" aria-label="${__("Mode of Payment")}"></div>
+								</div>
 							</div>
 							<div class="qc-warehouse"></div>
 						</div>
@@ -371,6 +375,10 @@ class QuickCounter {
 		$main.on("click", ".qc-mode-btn", (e) => this.set_mode($(e.currentTarget).data("mode")));
 		$main.on("click", ".qc-new-item", () => this.new_item_dialog());
 		$main.on("click", ".qc-submit", () => this.submit());
+		$main.on("click", ".qc-pay-mode", (e) => {
+			this.pay_mode = $(e.currentTarget).data("mode") || "";
+			this.render_pay_modes();
+		});
 
 		$main.on("click", ".qc-step", (e) => {
 			const $b = $(e.currentTarget);
@@ -548,6 +556,8 @@ class QuickCounter {
 			);
 			this.customer_field.df.placeholder = this.defaults.customer || __("Customer");
 			this.customer_field.refresh();
+			this.pay_mode = this.defaults.default_mode_of_payment || "";
+			this.render_pay_modes();
 			this.load_recent();
 			this.load_stock();
 			this.refresh();
@@ -718,9 +728,26 @@ class QuickCounter {
 		}
 		this.customer_field.set_value("");
 		this.whatsapp_field.set_value("");
+		this.pay_mode = (this.defaults && this.defaults.default_mode_of_payment) || "";
+		this.render_pay_modes();
 		this.$(".qc-result").empty();
 		this.refresh();
 		this.focus_search();
+	}
+
+	// Mode of Payment of the bill: one chip per mode that has an account for the
+	// company, plus "Pay Later" (no payment recorded; the bill stays unpaid).
+	render_pay_modes() {
+		const esc = frappe.utils.escape_html;
+		const modes = (this.defaults && this.defaults.payment_modes) || [];
+		this.$(".qc-pay-wrap").toggle(modes.length > 0);
+		if (this.pay_mode && !modes.includes(this.pay_mode)) this.pay_mode = "";
+		const chip = (mode, label) =>
+			`<button type="button" class="qc-pay-mode ${mode === (this.pay_mode || "") ? "active" : ""}"
+				role="radio" aria-checked="${mode === (this.pay_mode || "")}" data-mode="${esc(mode)}">${esc(label)}</button>`;
+		this.$(".qc-pay-modes").html(
+			modes.map((m) => chip(m, m)).join("") + chip("", __("Pay Later"))
+		);
 	}
 
 	focus_search() {
@@ -874,6 +901,7 @@ class QuickCounter {
 			customer: billing ? this.customer_field.get_value() : null,
 			whatsapp_number: billing ? this.whatsapp_field.get_value() : null,
 			send_on_whatsapp: 0,
+			mode_of_payment: billing ? this.pay_mode || null : null,
 			items: this.cart.map((r) => ({
 				item_code: r.item_code,
 				item_name: r.item_name,
@@ -931,6 +959,14 @@ class QuickCounter {
 			: "";
 		const total = flt(r.rounded_total) || flt(r.grand_total) || flt(r.total);
 		const name = frappe.utils.escape_html(r.name);
+		const paid =
+			r.entry_type === "Billing"
+				? `<div class="qc-hint">${frappe.utils.icon("check", "xs")} ${
+						r.mode_of_payment
+							? __("Paid by {0}", [frappe.utils.escape_html(r.mode_of_payment)])
+							: __("Pay Later")
+				  }</div>`
+				: "";
 		this.$(".qc-result").html(`
 			<div class="qc-done">
 				<div class="qc-done-title">${frappe.utils.icon("check", "sm")}
@@ -953,6 +989,7 @@ class QuickCounter {
 						? `<div class="qc-hint">${__("Taxes")}: ${this.money(r.total_taxes_and_charges)}</div>`
 						: ""
 				}
+				${paid}
 				${wa}
 				<div class="qc-done-actions">
 					<button class="btn btn-default btn-xs qc-print" data-name="${name}">
@@ -1173,6 +1210,13 @@ class QuickCounter {
 					<div class="qc-bill-meta">
 						<div><span>${__("Date")}</span><b>${esc(frappe.datetime.str_to_user(b.posting_date))}</b></div>
 						${b.customer_name ? `<div><span>${__("Customer")}</span><b>${esc(b.customer_name)}</b></div>` : ""}
+						${
+							b.entry_type === "Billing"
+								? `<div><span>${__("Payment")}</span><b>${
+										b.mode_of_payment ? esc(b.mode_of_payment) : __("Pay Later")
+								  }</b></div>`
+								: ""
+						}
 						<div><span>${__("By")}</span><b>${esc(b.by)}</b></div>
 						<div><span>${b.sales_order ? __("Sales Order") : __("Stock Entry")}</span>${link_to(
 							b.sales_order ? "Sales Order" : "Stock Entry",

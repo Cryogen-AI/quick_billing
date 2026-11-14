@@ -137,7 +137,7 @@ def footer(width):
 # ---------------------------------------------------------------------------
 
 
-def sales_receipt(doc, width=48, bill_no=True, customer=True):
+def sales_receipt(doc, width=48, bill_no=True, customer=True, payment_mode=None):
 	"""A Sales Order / Sales Invoice as a till receipt."""
 	when = frappe.utils.format_datetime(doc.creation, "dd-MM-yyyy HH:mm")
 	title = _("RETURN") if cint(doc.get("is_return")) else _("BILL")
@@ -194,6 +194,8 @@ def sales_receipt(doc, width=48, bill_no=True, customer=True):
 			if paid > 0:
 				out += two_cols(_("Paid"), money(paid), width)
 			out += two_cols(_("Balance Due"), money(doc.outstanding_amount), width)
+	if payment_mode:
+		out += two_cols(_("Paid by"), payment_mode, width)
 	if any(t.included_in_print_rate for t in taxes):
 		out.append(_("Prices are inclusive of tax."))
 	if doc.get("in_words"):

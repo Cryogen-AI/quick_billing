@@ -44,6 +44,17 @@ class QuickEntrySettings(Document):
 		if frappe.db.get_value("Warehouse", self.warehouse, "is_group"):
 			frappe.throw(_("Default Warehouse can't be a group warehouse."))
 
+		mode = self.get("default_mode_of_payment")
+		if mode:
+			from quick_billing.quick_entry.doctype.quick_entry.quick_entry import payment_mode_account
+
+			if not payment_mode_account(mode, self.company):
+				frappe.throw(
+					_("Mode of Payment {0} has no account for {1}. Add one in Mode of Payment > Accounts.").format(
+						frappe.bold(mode), frappe.bold(self.company)
+					)
+				)
+
 		value = self.get("counter_print_format")
 		if value and frappe.db.get_value("Print Format", value, "doc_type") != "Sales Order":
 			frappe.throw(_("Print Format {0} is not a Sales Order print format.").format(value))

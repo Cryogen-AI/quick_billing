@@ -58,7 +58,7 @@ class QuickEntry(Document):
 
 	def before_insert(self):
 		# A copy / amendment starts without the previous documents.
-		for fieldname in ("sales_order", "stock_entry", "whatsapp_status", "whatsapp_message"):
+		for fieldname in ("sales_order", "stock_entry", "payment_entry", "whatsapp_status", "whatsapp_message"):
 			self.set(fieldname, None)
 		for fieldname in TOTAL_FIELDS:
 			self.set(fieldname, 0)
@@ -86,6 +86,7 @@ class QuickEntry(Document):
 		self.validate_taxes(settings)
 		self.set_totals()
 		self.validate_whatsapp()
+		self.validate_payment_mode()
 
 	def apply_defaults(self, settings):
 		if not self.warehouse:
@@ -241,6 +242,23 @@ class QuickEntry(Document):
 			frappe.throw(_("Enter the customer's WhatsApp Number, or untick Send Bill on WhatsApp."))
 		self.whatsapp_number = validate_phone(self.whatsapp_number)
 
+	def validate_payment_mode(self):
+		"""A bill may be paid by one Mode of Payment, or left empty (paid later)."""
+		if self.entry_type != BILLING:
+			self.mode_of_payment = None
+			return
+		if not self.mode_of_payment:
+			return
+		if payment_mode_account(self.mode_of_payment, self.company):
+			return
+		if not frappe.db.get_value("Mode of Payment", self.mode_of_payment, "enabled"):
+			frappe.throw(_("Mode of Payment {0} is disabled.").format(frappe.bold(self.mode_of_payment)))
+		frappe.throw(
+			_("Mode of Payment {0} has no account for {1}. Add one in Mode of Payment > Accounts.").format(
+				frappe.bold(self.mode_of_payment), frappe.bold(self.company)
+			)
+		)
+
 	# -----------------------------------------------------------------
 	# Submit / cancel
 	# -----------------------------------------------------------------
@@ -252,6 +270,8 @@ class QuickEntry(Document):
 		if self.entry_type == BILLING:
 			self.save_item_prices(settings)
 			self.db_set("sales_order", self.make_sales_order(settings))
+			if self.mode_of_payment:
+				self.db_set("payment_entry", self.make_payment_entry())
 			if self.send_on_whatsapp:
 				self.db_set("whatsapp_status", _("Queued"))
 				frappe.enqueue(
@@ -266,10 +286,15 @@ class QuickEntry(Document):
 	def before_cancel(self):
 		# The created documents are linked from here, not to here: don't ask
 		# the user to cancel them separately -- on_cancel does it.
-		self.ignore_linked_doctypes = ("Sales Order", "Stock Entry", "Message")
+		self.ignore_linked_doctypes = ("Sales Order", "Stock Entry", "Payment Entry", "Message")
 
 	def on_cancel(self):
-		for doctype, name in (("Sales Order", self.sales_order), ("Stock Entry", self.stock_entry)):
+		# The payment first: a Sales Order with a live Payment Entry can't be cancelled.
+		for doctype, name in (
+			("Payment Entry", self.payment_entry),
+			("Sales Order", self.sales_order),
+			("Stock Entry", self.stock_entry),
+		):
 			if not name:
 				continue
 			doc = frappe.get_doc(doctype, name)
@@ -321,6 +346,35 @@ class QuickEntry(Document):
 		# Taxes are worked out by ERPNext on the Sales Order: keep its totals here.
 		self.db_set(sales_order_totals(so))
 		return so.name
+
+	def make_payment_entry(self):
+		"""The payment of this bill: a Payment Entry (Receive) for the whole Sales
+		Order, into the account of the chosen Mode of Payment. Returns its name, or
+		None when the Sales Order is left as a draft (a draft can't be paid)."""
+		from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
+
+		so = frappe.get_doc("Sales Order", self.sales_order)
+		if so.docstatus != 1:
+			return None
+
+		pe = get_payment_entry("Sales Order", so.name, ignore_permissions=True)
+		account = payment_mode_account(self.mode_of_payment, self.company)
+		account_info = frappe.get_cached_value(
+			"Account", account, ["account_currency", "account_type"], as_dict=True
+		)
+		pe.posting_date = self.posting_date
+		pe.mode_of_payment = self.mode_of_payment
+		pe.paid_to = account
+		pe.paid_to_account_currency = account_info.account_currency
+		pe.paid_to_account_type = account_info.account_type
+		# A bank / card / UPI account asks for a reference: the bill itself.
+		pe.reference_no = self.name
+		pe.reference_date = self.posting_date
+		pe.remarks = _("Quick Entry {0}: {1}").format(self.name, self.mode_of_payment)
+		pe.flags.ignore_permissions = True
+		pe.insert()
+		pe.submit()
+		return pe.name
 
 	def build_sales_order(self, settings):
 		"""The (unsaved) Sales Order of this bill."""
@@ -395,6 +449,40 @@ class QuickEntry(Document):
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+
+def payment_mode_account(mode, company):
+	"""The account an enabled Mode of Payment collects into for `company`, or None."""
+	if not mode or not frappe.db.get_value("Mode of Payment", mode, "enabled"):
+		return None
+	return (
+		frappe.db.get_value(
+			"Mode of Payment Account",
+			{"parent": mode, "parenttype": "Mode of Payment", "company": company},
+			"default_account",
+		)
+		or None
+	)
+
+
+def payment_modes(company, first=None):
+	"""Enabled Modes of Payment that can take money for `company`, `first` leading."""
+	rows = frappe.db.sql(
+		"""
+		select mop.name from `tabMode of Payment` mop
+		inner join `tabMode of Payment Account` mpa
+			on mpa.parent = mop.name and mpa.parenttype = 'Mode of Payment'
+		where mop.enabled = 1 and mpa.company = %s and ifnull(mpa.default_account, '') != ''
+		group by mop.name
+		order by mop.name
+		""",
+		company,
+		pluck=True,
+	)
+	if first in rows:
+		rows.remove(first)
+		rows.insert(0, first)
+	return rows
 
 
 def settings_link(company):
@@ -755,6 +843,15 @@ def get_defaults(company):
 		# Item-level tax for new items (the bill's template is fixed in the settings).
 		"item_tax_template": settings.get("item_tax_template"),
 		"auto_print": cint(settings.get("auto_print")),
+		# Modes of Payment the counter offers (those with an account for the company).
+		# A draft Sales Order can't take a payment: no modes then.
+		"payment_modes": payment_modes(company, settings.get("default_mode_of_payment"))
+		if cint(settings.submit_sales_order)
+		else [],
+		"default_mode_of_payment": settings.get("default_mode_of_payment")
+		if cint(settings.submit_sales_order)
+		and payment_mode_account(settings.get("default_mode_of_payment"), company)
+		else None,
 		**receipt_printer.print_defaults(settings),
 		# GST sites (India Compliance): show the HSN/SAC field on new items.
 		"hsn_field": cint(frappe.get_meta("Item").has_field("gst_hsn_code")),
@@ -930,6 +1027,7 @@ def _entry_doc(data):
 			"customer": data.get("customer"),
 			"whatsapp_number": data.get("whatsapp_number"),
 			"send_on_whatsapp": cint(data.get("send_on_whatsapp")),
+			"mode_of_payment": data.get("mode_of_payment") or None,
 			"remarks": data.get("remarks"),
 			"items": [
 				{
@@ -1103,6 +1201,8 @@ def entry_summary(doc):
 		"currency": doc.currency,
 		"sales_order": doc.sales_order,
 		"stock_entry": doc.stock_entry,
+		"mode_of_payment": doc.mode_of_payment,
+		"payment_entry": doc.payment_entry,
 		"amended_from": doc.amended_from,
 		"whatsapp_status": doc.whatsapp_status,
 		"auto_print": cint(frappe.db.get_value(SETTINGS, doc.company, "auto_print")),
@@ -1785,7 +1885,7 @@ def list_bills(company, from_date=None, to_date=None, txt=None, entry_type=None,
 		f"""
 		select qe.name, qe.entry_type, qe.posting_date, qe.customer_name, qe.total_qty, qe.total,
 			qe.grand_total, qe.rounded_total, qe.currency, qe.docstatus, qe.owner,
-			qe.sales_order, qe.stock_entry, qe.creation
+			qe.sales_order, qe.stock_entry, qe.mode_of_payment, qe.creation
 		from `tabQuick Entry` qe
 		where {where}
 		order by qe.creation desc
@@ -1942,6 +2042,8 @@ def get_bill(name):
 		"docstatus": doc.docstatus,
 		"sales_order": doc.sales_order,
 		"stock_entry": doc.stock_entry,
+		"mode_of_payment": doc.mode_of_payment,
+		"payment_entry": doc.payment_entry,
 		"amended_from": doc.amended_from,
 		# The amended copy that replaced this one, if it was edited.
 		"amended_to": frappe.db.get_value("Quick Entry", {"amended_from": doc.name, "docstatus": ["<", 2]})
@@ -1999,7 +2101,9 @@ def get_receipt_text(name):
 	with as_system():
 		doc = frappe.get_doc(doctype, docname)
 	width = receipt_printer.columns(get_settings(doc.company))
-	return {"doctype": doctype, "name": docname, "text": receipt_printer.sales_receipt(doc, width)}
+	payment = frappe.db.get_value("Quick Entry", name, "mode_of_payment")
+	text = receipt_printer.sales_receipt(doc, width, payment_mode=payment)
+	return {"doctype": doctype, "name": docname, "text": text}
 
 
 @frappe.whitelist()

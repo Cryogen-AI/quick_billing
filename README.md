@@ -31,6 +31,17 @@ name, item group, unit, selling rate, barcode and optional opening stock
 items sold, total qty and sales amount, then sales by date and item-wise qty
 and amount. Amounts are before taxes (the total incl. taxes is shown too);
 cancelled bills are left out; Quick Counter Only users see their own bills.
+**Mode of Payment.** In Billing, a **Payment** row under the customer lists the
+company's Modes of Payment (only enabled ones with an account for that company,
+*Mode of Payment > Accounts*) and **Pay Later**. Pick one and, on submit, a
+**Payment Entry** (Receive) for the whole bill is made against the Sales Order
+into that mode's account (a bank / card / UPI mode gets the bill number as its
+reference); Pay Later records nothing and leaves the bill unpaid. *Default Mode of
+Payment* in Quick Entry Settings pre-selects one. Cancelling the Quick Entry
+cancels the Payment Entry too. The mode shows on the receipt, the bill view and
+in the Quick Entry. (A bill is only paid when *Submit Sales Order* is on in the
+settings: a draft Sales Order can't take a payment.)
+
 Every bill line and search result shows the item's stock, in red when
 the bill asks for more than is available. *Available* = on hand − reserved by
 undelivered Sales Orders (a bill is a Sales Order, so it reserves stock
