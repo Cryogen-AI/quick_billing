@@ -2128,3 +2128,35 @@
 	border-color: var(--qc-accent);
 	color: #fff;
 }
+
+/* Clear button: icon and label side by side (Frappe's icons have margin:
+   auto, which pushed the icon to one end and "Clear" to the other), an
+   outline so it doesn't compete with Submit above it, and off when there
+   is nothing to clear. */
+.qc .btn.qc-clear-cart {
+	background: transparent;
+	border: 1px solid color-mix(in srgb, #e11d48 35%, var(--border-color, #e5e7eb));
+	/* Frappe paints #icon-close with var(--invert-neutral): use the label colour */
+	--invert-neutral: currentColor;
+}
+.qc .btn.qc-clear-cart .icon,
+.qc .btn.qc-clear-cart .icon use {
+	flex: none;
+	margin: 0 !important;
+	--icon-stroke: currentColor;
+	stroke: currentColor;
+}
+.qc .btn.qc-clear-cart:hover:not(:disabled) {
+	background: color-mix(in srgb, #e11d48 9%, transparent);
+}
+.qc .btn.qc-clear-cart:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+/* Search dropdowns: hide Frappe's "Filters applied for Entry Type = Billing,
+   Warehouse = ..." note -- those are the counter's own filters, not
+   something to read. */
+.qc .awesomplete > ul > div:has(> p[title=""] > span.text-muted) {
+	display: none;
+}

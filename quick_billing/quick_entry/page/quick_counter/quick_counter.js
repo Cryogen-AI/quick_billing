@@ -131,7 +131,7 @@ class QuickCounter {
 							</div>
 
 							<button class="btn btn-primary btn-lg qc-submit qc-submit-main"></button>
-							<button class="btn btn-default qc-clear-cart">${frappe.utils.icon("refresh", "sm")}
+							<button type="button" class="btn btn-default qc-clear-cart" title="${__("Remove everything from this bill")}">${frappe.utils.icon("close", "sm")}
 								<span>${__("Clear")}</span></button>
 							<div class="qc-hint qc-c qc-kbd-hint">${__("Ctrl + Enter to submit")}</div>
 
@@ -436,7 +436,7 @@ class QuickCounter {
 		$main.on("click", ".qc-edit-entry", (e) => this.edit_entry($(e.currentTarget).data("name")));
 		$main.on("click", ".qc-cancel-entry", (e) => this.cancel_entry($(e.currentTarget).data("name")));
 		$main.on("click", ".qc-edit-discard", () => this.clear());
-		$main.on("click", ".qc-clear-cart", () => this.clear());
+		$main.on("click", ".qc-clear-cart", () => this.confirm_clear());
 		let pane_timer;
 		$main.on("input change", ".qc-pane-tools input, .qc-pane-tools select", () => {
 			clearTimeout(pane_timer);
@@ -720,6 +720,21 @@ class QuickCounter {
 		];
 	}
 
+	// Clear button: ask first when the bill has items (they'd be lost).
+	confirm_clear() {
+		const n = this.cart.length;
+		if (!n) {
+			this.clear();
+			return;
+		}
+		frappe.confirm(
+			n === 1
+				? __("Clear this bill? Its 1 item will be removed.")
+				: __("Clear this bill? Its {0} items will be removed.", [n]),
+			() => this.clear()
+		);
+	}
+
 	clear() {
 		this.cart = [];
 		if (this.editing) {
@@ -818,6 +833,8 @@ class QuickCounter {
 		this.render_totals();
 		this.schedule_preview();
 		this.$(".qc-submit").prop("disabled", !this.cart.length || this.busy);
+		// Nothing to clear: no items and no bill being edited.
+		this.$(".qc-clear-cart").prop("disabled", !this.cart.length && !this.editing);
 	}
 
 	// -----------------------------------------------------------------
