@@ -1,0 +1,68 @@
+/* ../../../../../tmp/tmp-972213-Il71bV3TdKEr/quick_billing/quick_billing/public/css/qb_counter_pwa.bundle.css */
+.counter-pwa-banner {
+  position: fixed;
+  top: calc(var(--navbar-height, 48px) + 8px);
+  right: 50%;
+  transform: translateX(50%);
+  z-index: 1040;
+  width: min(560px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--card-bg, #fff);
+  color: var(--text-color, #1f2937);
+  border: 1px solid var(--border-color, #e2e2e2);
+  border-radius: var(--border-radius-lg, 10px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  animation: counter-pwa-in 0.2s ease-out;
+}
+@keyframes counter-pwa-in {
+  from {
+    opacity: 0;
+    transform: translate(50%, -8px);
+  }
+}
+.counter-pwa-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  flex: none;
+}
+.counter-pwa-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.counter-pwa-title {
+  font-weight: 600;
+}
+.counter-pwa-sub {
+  font-size: 12px;
+  color: var(--text-muted, #6b7280);
+}
+.counter-pwa-share {
+  vertical-align: -3px;
+}
+.counter-pwa-install {
+  flex: none;
+  min-height: 34px;
+}
+.counter-pwa-close {
+  flex: none;
+  padding-right: 4px !important;
+  padding-left: 4px !important;
+  color: var(--text-muted, #6b7280) !important;
+}
+@media (max-width: 380px) {
+  .counter-pwa-banner {
+    flex-wrap: wrap;
+  }
+  .counter-pwa-text {
+    flex-basis: calc(100% - 50px);
+  }
+  .counter-pwa-install {
+    margin-right: 50px;
+  }
+}
+/*# sourceMappingURL=qb_counter_pwa.bundle.ECASJIH5.css.map */

@@ -1,0 +1,10 @@
+/* ../../../../../tmp/tmp-972213-Il71bV3TdKEr/quick_billing/quick_billing/public/css/qb_counter_lock.bundle.css */
+body.quick-counter-only .navbar .search-bar,
+body.quick-counter-only .navbar .dropdown-help,
+body.quick-counter-only .navbar .dropdown-notifications,
+body.quick-counter-only .navbar .sidebar-toggle-btn,
+body.quick-counter-only .navbar-brand + .navbar-breadcrumbs,
+body.quick-counter-only #navbar-breadcrumbs {
+  display: none !important;
+}
+/*# sourceMappingURL=qb_counter_lock.bundle.VLJOUA3M.css.map */
