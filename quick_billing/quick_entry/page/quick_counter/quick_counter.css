@@ -1845,7 +1845,43 @@ html.qc-full-screen #freeze {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
-@media (max-width: 860px) {
+/* Tablets held upright: the bill, with its customer, stays beside the items. */
+@media (min-width: 700px) and (max-width: 860px) {
+	.qc-wrap {
+		grid-template-columns: 72px minmax(0, 1fr);
+	}
+	.qc-side {
+		padding-inline: 6px;
+	}
+	.qc-content {
+		padding-inline: 12px;
+	}
+	.qc-counter {
+		grid-template-columns: minmax(0, 1fr) 336px;
+		gap: 12px;
+	}
+	.qc-grid {
+		grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+		gap: 10px;
+	}
+	.qc-party.qc-for-billing {
+		grid-template-columns: minmax(0, 1fr) 42px;
+	}
+	.qc-party.qc-for-billing > .qc-with-icon {
+		grid-column: 1 / -1;
+	}
+	.qc-tile .qc-item-rate {
+		font-size: 13px;
+	}
+	.qc-line .qc-rate-box > small {
+		display: none;
+	}
+	.qc-split,
+	.qc-split-wide {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+@media (max-width: 699px) {
 	.qc-wrap {
 		grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
 		grid-template-areas: "top" "side" "main" "bar";
@@ -1908,6 +1944,32 @@ html.qc-full-screen #freeze {
 	.qc-on-order .qc-catalog {
 		display: none !important;
 	}
+	/* The customer of the bill is chosen above the items too. */
+	.qc-party.qc-for-billing {
+		grid-template-columns: minmax(0, 1fr) 42px minmax(0, 1.12fr);
+	}
+	.qc-wrap .qc-party .qc-with-icon .form-control.qc-input {
+		padding: 0 8px 0 36px;
+		font-size: 14px;
+	}
+	.qc-party .qc-with-icon > .qc-ico {
+		left: 10px;
+	}
+	.qc-wrap[data-view="Billing"]:not(.qc-on-order) .qc-counter {
+		grid-template-rows: auto minmax(0, 1fr);
+		gap: 10px;
+	}
+	.qc-wrap[data-view="Billing"]:not(.qc-on-order) .qc-counter > .qc-order {
+		position: relative;
+		z-index: 5;
+		order: -1;
+		display: block !important;
+		padding-top: 12px;
+		overflow: visible;
+	}
+	.qc-wrap[data-view="Billing"]:not(.qc-on-order) .qc-order > :not(.qc-party.qc-for-billing) {
+		display: none !important;
+	}
 	.qc-grid {
 		grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
 		gap: 10px;
@@ -1964,7 +2026,7 @@ html.qc-full-screen #freeze {
 	}
 }
 /* Short screens: the lines of the bill come first. */
-@media (max-height: 800px) and (min-width: 861px) {
+@media (max-height: 800px) and (min-width: 700px) {
 	.qc-pay-card :is(.qc-keys, .qc-pay-mode .qc-ico),
 	.qc-pay-card .qc-totals > div:first-child {
 		display: none !important;
@@ -2348,6 +2410,16 @@ html.qc-full-screen #freeze {
 }
 .qc-wrap .qc-f-bad .form-control.qc-input {
 	border-color: var(--qc-red);
+}
+@media (max-width: 380px) {
+	.qc-wrap .qc-party.qc-for-billing {
+		grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1.25fr);
+		gap: 6px;
+	}
+	.qc-wrap .qc-party .qc-with-icon .form-control.qc-input {
+		padding: 0 4px 0 32px;
+		font-size: 13.5px;
+	}
 }
 @media (max-width: 420px) {
 	.qc-f-grid {
