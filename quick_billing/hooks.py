@@ -61,6 +61,7 @@ doc_events = {
 	# Quick Counter role profiles -> module profile + landing page.
 	"User": {
 		"before_validate": "quick_billing.quick_entry.setup.apply_counter_profile",
+		"on_trash": "quick_billing.api.auth.on_user_trash",
 	},
 	# Counter roles have no rights on Contact / Address: let ERPNext make the
 	# new Customer's primary ones (see quick_entry/setup.py).
@@ -73,3 +74,6 @@ doc_events = {
 # Install as an app on phones and tablets (PWA): the service worker is
 # served at /qb-sw.js; see quick_billing/pwa.py.
 page_renderer = ["quick_billing.pwa.ServiceWorkerPage"]
+
+# Mobile app: the phone's own token (quick_billing/api/auth.py)
+auth_hooks = ["quick_billing.api.auth.authenticate"]

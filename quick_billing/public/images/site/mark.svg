@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 8.500 68 68.500" role="img" aria-label="Cryogen.AI">
+  <defs>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="66" y1="18" x2="22" y2="60"><stop stop-color="#5a4fe9"/><stop offset=".25" stop-color="#4a7ff1"/><stop offset=".58" stop-color="#7552e8"/><stop offset=".8" stop-color="#b3a5ee"/><stop offset="1" stop-color="#d2cbf2"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="26" y1="0" x2="54" y2="0"><stop stop-color="#cdc9ea"/><stop offset=".45" stop-color="#d5d3ee"/><stop offset="1" stop-color="#4a40e0"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="40" y1="30" x2="64" y2="74"><stop stop-color="#3f63ee"/><stop offset="1" stop-color="#3d33dc"/></linearGradient>
+  </defs>
+  <g fill="none" stroke-width="7.4">
+    <path stroke="url(#c)" d="M65.9 22.6A29.3 29.3 0 0 0 20.9 59.7"/>
+    <path stroke="url(#b)" d="M28 67A29.3 29.3 0 0 0 54.3 71.2"/>
+  </g>
+  <path fill="url(#a)" stroke="url(#a)" stroke-width="1.6" stroke-linejoin="round" d="M45.5 30.2 72.2 72.7H64.8L45.5 41.4 31.6 64 22.6 67.2Z"/>
+  <g fill="none" stroke="#7a5cea" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M61 39.2 69.2 38.4 75 34.2M62.8 42.9H71L74.2 40.7M63.6 46.6 75 47M65.4 50.4C69.5 50.6 72 52 73.8 54.8"/>
+  </g>
+</svg>

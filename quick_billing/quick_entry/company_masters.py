@@ -115,7 +115,10 @@ def link_company(doc, company):
 def default_party(party_type, company):
 	"""The company's walk-in customer / default supplier (always usable)."""
 	field = "default_customer" if party_type == "Customer" else "default_supplier"
-	return frappe.db.get_value(SETTINGS, company, field) if company else None
+	# default_supplier is a field of the Business Counter app: not on every site.
+	if not company or not frappe.get_meta(SETTINGS).has_field(field):
+		return None
+	return frappe.db.get_value(SETTINGS, company, field)
 
 
 def check_party(party_type, party, company):

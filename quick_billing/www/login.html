@@ -1,0 +1,201 @@
+{% extends "templates/web.html" %}
+
+{#- Cryogen.AI login page. The ids and classes below (login_email, form-login, page-card,
+    login-content, btn-primary, es-button, login-error-banner ...) are the ones Frappe's
+    login.js uses in v15 and v16: keep them. Styles: login.css; extras:
+    templates/includes/qb_login.js. -#}
+
+{% macro icon(name) -%}
+<svg class="qb-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name == "mail" -%}<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m3.8 7.5 8.2 6 8.2-6"/>
+{%- elif name == "mail-duo" -%}<rect x="2.5" y="4" width="19" height="16" rx="2.5" fill="currentColor" fill-opacity=".25"/><path d="m3 5.5 9 7.5 9-7.5M3 19l6.6-7.8M21 19l-6.6-7.8"/>
+{%- elif name == "lock" -%}<rect x="4.5" y="10" width="15" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+{%- elif name == "lock-duo" -%}<rect x="4" y="10" width="16" height="11.5" rx="2.5" fill="currentColor" fill-opacity=".25"/><path d="M8 10V6.8a4 4 0 0 1 8 0V10M12 15v1.6"/>
+{%- elif name == "user" -%}<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}
+
+{% macro banners() -%}
+<div class="login-error-banner qb-banner hidden" role="alert"><span class="es-alert__title"></span></div>
+<div class="login-success-banner qb-banner is-success hidden" role="status"><span class="es-alert__title">{{ _("Please check your email.") }}</span></div>
+{%- endmacro %}
+
+{% macro field(id, label, icon_name, type="email", autocomplete="username", placeholder="") -%}
+<div class="form-group qb-field">
+	<label for="{{ id }}">{{ icon(icon_name ~ "-duo") if icon_name != "user" else icon(icon_name) }}{{ label }}</label>
+	<div class="qb-input">
+		{{ icon(icon_name) }}
+		<input type="{{ type }}" id="{{ id }}" class="form-control" placeholder="{{ placeholder }}" autocomplete="{{ autocomplete }}" autocapitalize="none" spellcheck="false" required>
+		{%- if type == "password" %}
+		<button type="button" class="qb-show" data-target="{{ id }}" data-show="{{ _('Show') }}" data-hide="{{ _('Hide') }}" aria-pressed="false">{{ _("Show") }}</button>
+		{%- endif %}
+	</div>
+	<p class="field-error"></p>
+</div>
+{%- endmacro %}
+
+{% macro heading(title, subtitle) -%}
+<header class="qb-head">
+	<h1>{{ title }}</h1>
+	<p>{{ subtitle }}</p>
+</header>
+{%- endmacro %}
+
+{% block navbar %}{% endblock %}
+{% block footer %}{% if show_footer_on_login %}{{ super() }}{% endif %}{% endblock %}
+
+{% block head_include %}
+<meta name="theme-color" content="#070c27">
+<link rel="preload" href="/assets/quick_billing/fonts/figtree/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+{% endblock %}
+
+{% block content %}
+<!-- {{ for_test }} -->
+<div class="qb-login" id="page-login">
+	<div class="qb-art" aria-hidden="true">
+		<div class="qb-photo"></div>
+		<svg viewBox="0 0 1672 941" preserveAspectRatio="none">
+			<defs>
+				<radialGradient id="qb-top" gradientUnits="userSpaceOnUse" cx="890" cy="-20" r="520"><stop stop-color="#8a80fb"/><stop offset=".25" stop-color="#5f56d6" stop-opacity=".85"/><stop offset=".6" stop-color="#2f2f8c" stop-opacity=".5"/><stop offset="1" stop-color="#141a52" stop-opacity="0"/></radialGradient>
+				<linearGradient id="qb-hill" gradientUnits="userSpaceOnUse" x1="850" y1="680" x2="700" y2="941"><stop stop-color="#7469ea"/><stop offset=".5" stop-color="#4a48b4"/><stop offset="1" stop-color="#2b3080"/></linearGradient>
+				<linearGradient id="qb-hill2" gradientUnits="userSpaceOnUse" x1="880" y1="650" x2="430" y2="941"><stop stop-color="#4b46b8" stop-opacity=".75"/><stop offset="1" stop-color="#10153f" stop-opacity=".15"/></linearGradient>
+				<linearGradient id="qb-line" gradientUnits="userSpaceOnUse" x1="860" y1="0" x2="420" y2="0"><stop stop-color="#8f7dff" stop-opacity=".9"/><stop offset="1" stop-color="#5b4fd8" stop-opacity=".05"/></linearGradient>
+				<linearGradient id="qb-d1" x1="1" y1="0" x2="0" y2="1"><stop stop-color="#cbc3fb"/><stop offset="1" stop-color="#efedfe" stop-opacity=".2"/></linearGradient>
+			</defs>
+			<path fill="#1b1f5c" fill-opacity=".28" d="M0 0H242C130 40 28 96 0 236Z"/>
+			<path class="qb-stroke" d="M242 0C130 40 28 96 0 236" stroke="#4a45c0" stroke-opacity=".45"/>
+			<path fill="url(#qb-top)" d="M300 0H930V41C770 62 706 150 664 262 634 342 604 392 556 424L300 500Z"/>
+			<path class="qb-stroke" d="M920 42C770 62 706 150 664 262 634 342 604 392 556 424" stroke="url(#qb-line)" stroke-opacity=".6"/>
+			<path fill="url(#qb-hill2)" d="M372 941C500 830 680 706 930 646V941Z"/>
+			<path class="qb-stroke" d="M372 941C500 830 680 706 930 646" stroke="url(#qb-line)"/>
+			<path fill="url(#qb-hill)" d="M592 941C650 834 750 726 930 664V941Z"/>
+			<path class="qb-stroke" d="M592 941C650 834 750 726 930 664" stroke="#8f7dff" stroke-opacity=".8"/>
+			<path fill="#f8f8fe" d="M912 0C835 310 835 640 912 941H1672V0Z"/>
+			<path fill="url(#qb-d1)" opacity=".5" d="M1520 0C1440 90 1450 230 1672 282V0Z"/>
+			<path fill="url(#qb-d1)" d="M1612 0C1548 80 1548 200 1672 290V0Z"/>
+			<path fill="#cfc7fc" opacity=".75" d="M1497 941C1545 890 1605 860 1672 845V941Z"/>
+			<path fill="#b9aefb" opacity=".8" d="M1558 941C1590 922 1630 911 1672 908V941Z"/>
+		</svg>
+	</div>
+
+	<aside class="qb-brand">
+		<div class="qb-logo">
+			<img src="/assets/quick_billing/images/login/cryogen-mark.svg" alt="" width="110" height="109">
+			<div>
+				<div class="qb-name">Cryogen.<span>AI</span></div>
+				<div class="qb-tag">Intelligence. Automated.</div>
+			</div>
+		</div>
+		<p class="qb-headline">{{ _("Your business,") }}<br><span>{{ _("one sign-in") }}</span> {{ _("away") }}</p>
+		<p class="qb-lead">{{ _("Billing, stock, reports and your team —") }}<br>{{ _("on your phone, tablet or PC.") }}</p>
+		<ul class="qb-points">
+			<li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#9a5cf8" d="M14.5 1.5 3.5 13.6h6.8L8 22.5l12.5-13h-7.3Z"/></svg>{{ _("Fast counter billing") }}</li>
+			<li><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#8a63f6"><rect x="1.5" y="11" width="6" height="11" rx="1"/><rect x="9" y="2.5" width="6" height="19.5" rx="1"/><rect x="16.5" y="7" width="6" height="15" rx="1"/></g></svg>{{ _("Live stock and sales reports") }}</li>
+			<li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4fd6cf" d="M12 1.5 21.5 5v6.500c0 5.5-4 9.3-9.5 11-5.5-1.7-9.5-5.5-9.5-11V5Z"/><path d="m7.8 12 3 3 5.6-6" fill="none" stroke="#0b1232" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{ _("Secure cloud ERP") }}</li>
+		</ul>
+		<p class="qb-slogan"><i></i>{{ _("Smarter Business. Greater Growth.") }}</p>
+	</aside>
+
+	<main class="qb-form">
+		<noscript><p class="qb-banner">{{ _("You need to enable JavaScript for your app to work.") }}</p></noscript>
+
+		<section class="for-login">
+			<div class="qb-greet" data-morning="{{ _('Good morning') }}" data-afternoon="{{ _('Good afternoon') }}" data-evening="{{ _('Good evening') }}">
+				<b><svg class="is-sun" viewBox="0 0 24 24" fill="none" stroke="#f08a2c" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="5.5" fill="#e8791e" stroke="none"/><path d="M12 1.500v2M12 20.500v2M1.5 12h2M20.5 12h2M4.6 4.6 6 6M18 18l1.4 1.400M4.6 19.4 6 18M18 6l1.4-1.4"/></svg><svg class="is-moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#6a45e6" d="M20.5 14.600A9 9 0 0 1 9.4 3.500a9 9 0 1 0 11.1 11.100Z"/></svg></b>
+				<span>{{ _("Hello") }}</span>
+			</div>
+			{{ heading(_("Welcome back"), _("Sign in to continue to your workspace.")) }}
+			<div class="login-content page-card">
+				<form class="form-signin form-login" role="form">
+					{%- set password_login = not disable_user_pass_login or (ldap_settings and ldap_settings.enabled) %}
+					{% if password_login %}
+					<div class="page-card-body">
+						{{ banners() }}
+						{{ field("login_email", login_label or _("Email"), "mail", type="text", placeholder=login_name_placeholder or "") }}
+						{{ field("login_password", _("Password"), "lock", type="password", autocomplete="current-password") }}
+						{% if not disable_user_pass_login %}
+						<p class="qb-forgot"><a href="#forgot">{{ _("Forgot Password?") }}</a></p>
+						{% endif %}
+					</div>
+					{% endif %}
+					<div class="page-card-actions">
+						{% if not disable_user_pass_login %}
+						<button class="btn btn-primary es-button qb-btn btn-login is-login" data-variant="solid" type="submit">{{ _("Login") }}</button>
+						{% endif %}
+						{% if ldap_settings and ldap_settings.enabled %}
+						<button class="{{ 'btn btn-primary es-button qb-btn' if disable_user_pass_login else 'qb-alt' }} btn-ldap-login" {% if disable_user_pass_login %}data-variant="solid"{% endif %} type="button">{{ _("Login with LDAP") }}</button>
+						{% endif %}
+						{% if provider_logins or login_with_email_link or login_with_frappe_cloud_url %}
+						{% if password_login %}<p class="qb-or"><span>{{ _("or") }}</span></p>{% endif %}
+						{% for provider in provider_logins %}
+						<a href="{{ provider.auth_url }}" class="qb-alt btn-{{ provider.name }}">{{ provider.icon or "" }}{{ _("Login with {0}").format(provider.provider_name) }}</a>
+						{% endfor %}
+						{% if login_with_frappe_cloud_url %}
+						<a href="{{ login_with_frappe_cloud_url }}" class="qb-alt">{{ _("Login with Frappe Cloud") }}</a>
+						{% endif %}
+						{% if login_with_email_link %}
+						<a href="#login-with-email-link" class="qb-alt">{{ _("Login with Email Link") }}</a>
+						{% endif %}
+						{% endif %}
+					</div>
+				</form>
+			</div>
+			{% if not disable_signup and not disable_user_pass_login %}
+			<p class="qb-below">{{ _("Don't have an account?") }} <a href="#signup">{{ _("Sign up") }}</a></p>
+			{% endif %}
+		</section>
+
+		<section class="for-forgot">
+			{{ heading(_("Forgot Password?"), _("Enter your email and we'll send you a reset link.")) }}
+			<div class="login-content page-card">
+				<form class="form-signin form-forgot hide" role="form">
+					<div class="page-card-body">
+						{{ banners() }}
+						{{ field("forgot_email", _("Email"), "mail") }}
+					</div>
+					<div class="page-card-actions">
+						<button class="btn btn-primary es-button qb-btn btn-forgot" data-variant="solid" type="submit">{{ _("Send Link") }}</button>
+					</div>
+				</form>
+			</div>
+			<p class="qb-below"><a href="#login">{{ _("Back to Login") }}</a></p>
+		</section>
+
+		<section class="for-login-with-email-link">
+			{{ heading(_("Login with Email Link"), _("We'll email you a link that signs you in.")) }}
+			<div class="login-content page-card">
+				<form class="form-signin form-login-with-email-link hide" role="form">
+					<div class="page-card-body">
+						{{ banners() }}
+						{{ field("login_with_email_link_email", _("Email"), "mail") }}
+					</div>
+					<div class="page-card-actions">
+						<button class="btn btn-primary es-button qb-btn btn-login-with-email-link" data-variant="solid" type="submit">{{ _("Send login link") }}</button>
+					</div>
+				</form>
+			</div>
+			<p class="qb-below"><a href="#login">{{ _("Back to Login") }}</a></p>
+		</section>
+
+		<section class="for-signup {{ 'signup-disabled' if disable_signup else '' }}">
+			{% if disable_signup %}
+			{{ heading(_("Signup Disabled"), _("Signups have been disabled for this website.")) }}
+			{% else %}
+			{{ heading(_("Sign up"), _("Create an account to get started.")) }}
+			<div class="login-content page-card">{{ signup_form_template }}</div>
+			{% endif %}
+			<p class="qb-below"><a href="#login">{{ _("Back to Login") }}</a></p>
+		</section>
+
+		<p class="qb-powered"><span>{{ _("Powered by") }} <b>Cryogen.AI</b></span></p>
+	</main>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>{% include "templates/includes/login/login.js" %}</script>
+<script>{% include "templates/includes/qb_login.js" %}</script>
+{% endblock %}
+
+{% block sidebar %}{% endblock %}
