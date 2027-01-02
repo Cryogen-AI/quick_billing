@@ -5,7 +5,7 @@ Needs only Frappe and ERPNext.
 
 ### Download the Android app
 
-**[Download Quick Billing for Android (APK)](https://cryogenai.frappe.cloud/assets/quick_billing/mobile/quick-billing.apk)**: version 1.4.2, 1.2 MB, Android 7 or later
+**[Download Quick Billing for Android (APK)](https://cryogenai.frappe.cloud/assets/quick_billing/mobile/quick-billing.apk)**: version 1.5.0, 1.2 MB, Android 7 or later
 
 Second link, for people with access to this repository:
 [quick-billing.apk on GitHub](https://github.com/Cryogen-AI/quick_billing/raw/HEAD/quick_billing/public/mobile/quick-billing.apk)

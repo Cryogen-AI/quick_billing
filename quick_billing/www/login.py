@@ -19,4 +19,16 @@ def get_context(context):
 	context["title"] = _("Login")
 	# "Email / Username" -> "Email or Username" (follows System Settings > Login).
 	context["login_label"] = (context.get("login_label") or _("Email")).replace(" / ", f" {_('or')} ")
+	context["create_shop"] = signup_is_on()
 	return context
+
+
+def signup_is_on():
+	"""Billing Hub's sign-up with Google (/start), when it is there and turned on."""
+	import frappe
+
+	if "billing_hub" not in frappe.get_installed_apps():
+		return False
+	from billing_hub import signup
+
+	return signup.is_on()

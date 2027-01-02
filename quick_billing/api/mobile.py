@@ -33,15 +33,38 @@ write = frappe.whitelist(methods=["POST"])
 @frappe.whitelist(allow_guest=True, methods=["GET", "POST"])
 def ping():
 	"""Is this a Quick Billing site?"""
-	return {"app": "quick_billing", "version": __version__, "api_version": API_VERSION}
+	out = {"app": "quick_billing", "version": __version__, "api_version": API_VERSION}
+	if "billing_hub" in frappe.get_installed_apps():
+		# Continue with Google, and sign-up, on the app's first screen.
+		from billing_hub import signup
+
+		out.update(signup.info())
+	return out
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=30, seconds=10 * 60)
-def login(usr, pwd, device_id=None, device_name=None, app_version=None, otp=None, tmp_id=None):
+def login(
+	usr=None,
+	pwd=None,
+	device_id=None,
+	device_name=None,
+	app_version=None,
+	otp=None,
+	tmp_id=None,
+	google_code=None,
+	verifier=None,
+):
 	"""A token for this phone. With two-factor on, the first call answers
-	{"otp_required": 1, "tmp_id", "prompt"}: call again with `otp` and `tmp_id`."""
-	user = auth.check_credentials(usr, pwd)
+	{"otp_required": 1, "tmp_id", "prompt"}: call again with `otp` and `tmp_id`.
+
+	After Google in the phone's browser: `google_code` and `verifier` (billing_hub/signup.py)."""
+	if google_code and "billing_hub" in frappe.get_installed_apps():
+		from billing_hub import signup
+
+		user = signup.redeem("quick_billing", google_code, verifier)
+	else:
+		user = auth.check_credentials(usr, pwd)
 	if not user:
 		verification = frappe.local.response.pop("verification", None) or {}
 		return {

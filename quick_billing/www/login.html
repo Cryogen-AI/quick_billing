@@ -143,7 +143,9 @@
 					</div>
 				</form>
 			</div>
-			{% if not disable_signup and not disable_user_pass_login %}
+			{% if create_shop %}
+			<p class="qb-below bh-start">{{ _("New here?") }} <a href="/start">{{ _("Create your shop with Google") }}</a></p>
+			{% elif not disable_signup and not disable_user_pass_login %}
 			<p class="qb-below">{{ _("Don't have an account?") }} <a href="#signup">{{ _("Sign up") }}</a></p>
 			{% endif %}
 		</section>

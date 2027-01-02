@@ -40,6 +40,9 @@ def get_context(context):
 		"quick": whatsapp_link("Hello, I want to know more about Quick Billing."),
 		"contact": whatsapp_link("Hello, I want to know more about Cryogen.AI billing."),
 	}
+	from quick_billing.www.login import signup_is_on
+
+	context.start_url = "/start" if signup_is_on() else "#start"
 	context.quick_url = app_link(COUNTER_ROUTE)
 	calculator = calculator_route()
 	context.calculator_url = app_link(calculator) if calculator else context.whatsapp["calculator"]
