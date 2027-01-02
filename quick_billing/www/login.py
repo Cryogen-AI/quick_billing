@@ -24,7 +24,7 @@ def get_context(context):
 
 
 def signup_is_on():
-	"""Billing Hub's sign-up with Google (/start), when it is there and turned on."""
+	"""Billing Hub's customer sign-up (/start), when it is there and turned on."""
 	import frappe
 
 	if "billing_hub" not in frappe.get_installed_apps():
