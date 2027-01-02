@@ -19,6 +19,8 @@ Every counter app ships this same code with its own names, so none needs
 another one. They share frappe.boot.counter_pwa: {page: app details}.
 """
 
+import json
+
 import frappe
 from frappe.utils import cint
 from werkzeug.wrappers import Response
@@ -26,6 +28,7 @@ from werkzeug.wrappers import Response
 APP = "quick_billing"
 SETTINGS = "Quick Entry Settings"
 SW_PATH = "qb-sw.js"
+MANIFEST_PATH = "qb-manifest.json"  # Frappe 16 only, see desk_manifest
 PWA = {
 	"quick-counter": {
 		"title": "Quick Counter",
@@ -63,15 +66,22 @@ self.addEventListener("fetch", (event) => {
 
 
 class ServiceWorkerPage:
-	"""page_renderer hook: serves the service worker at /qb-sw.js."""
+	"""page_renderer hook: serves the service worker (and the Frappe 16 manifest) at /qb-sw.js."""
 
 	def __init__(self, path=None, http_status_code=None):
 		self.path = (path or "").strip("/ ")
 
 	def can_render(self):
-		return self.path == SW_PATH
+		return self.path in (SW_PATH, MANIFEST_PATH)
 
 	def render(self):
+		if self.path == MANIFEST_PATH:
+			return Response(
+				json.dumps(desk_manifest()),
+				status=200,
+				mimetype="application/manifest+json",
+				headers={"Cache-Control": "no-cache, max-age=0"},
+			)
 		return Response(
 			SERVICE_WORKER,
 			status=200,
@@ -98,16 +108,45 @@ def web_app_enabled(user=None):
 	return any(cint(r.enable_web_app) for r in rows)
 
 
-def boot_session(bootinfo):
+def desk_prefix():
+	"""Desk pages are at /app/<page>; from Frappe 16 at /desk/<page>."""
+	return "/app" if cint(frappe.__version__.split(".")[0]) < 16 else "/desk"
+
+
+def desk_manifest():
+	"""The manifest with this Frappe's own page address: Chrome installs a page only
+	when its address is inside the manifest's scope."""
+	with open(frappe.get_app_path(APP, "public", "pwa", "manifest.json")) as f:
+		manifest = json.load(f)
+	for key in ("start_url", "scope"):
+		manifest[key] = manifest[key].replace("/app/", f"{desk_prefix()}/", 1)
+	return manifest
+
+
+def extend_bootinfo(bootinfo):
 	"""The counter page(s) this app can install as an app, for this user.
+
+	An extend_bootinfo hook, not boot_session: Frappe keeps the answer of
+	boot_session for each user until the cache is cleared. A company set up (or
+	Enable Web App ticked) after the user's first login then never reached their
+	phone, and Chrome said "This app cannot be installed".
 
 	Disabled for all the user's companies: the page is listed under
 	counter_pwa_off instead, so the browser drops this app's service worker."""
 	if frappe.session.user == "Guest":
 		return
+	worker = f"/{SW_PATH}"
+	# Start from what the other counter apps said; a kept answer may hold our old one.
+	pwa = {page: info for page, info in (bootinfo.get("counter_pwa") or {}).items() if page not in PWA}
+	off = [path for path in bootinfo.get("counter_pwa_off") or [] if path != worker]
 	if web_app_enabled():
-		pwa = dict(bootinfo.get("counter_pwa") or {})
-		pwa.update(PWA)
-		bootinfo.counter_pwa = pwa
+		for page, info in PWA.items():
+			info = dict(info)
+			if desk_prefix() != "/app":
+				info["scope"] = f"{desk_prefix()}/{page}"
+				info["manifest"] = f"/{MANIFEST_PATH}"
+			pwa[page] = info
 	else:
-		bootinfo.counter_pwa_off = [*(bootinfo.get("counter_pwa_off") or []), f"/{SW_PATH}"]
+		off.append(worker)
+	bootinfo["counter_pwa"] = pwa
+	bootinfo["counter_pwa_off"] = off

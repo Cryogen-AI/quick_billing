@@ -285,3 +285,52 @@ class TestBusinessRules(TestCase):
 		item = self.item(rate=5)
 		found = qe.search_items("Item", item, "name", 0, 20, {"entry_type": "Billing", "company": self.company})
 		self.assertEqual(found[0][0], item)
+
+	def test_quick_entry_roles_need_no_item_rights(self):
+		"""The Quick Entry roles alone bill and receive: ERPNext asked for Item rights too."""
+		item = self.item(rate=40)
+		user = "qbr.entry@example.com"
+		if not frappe.db.exists("User", user):
+			frappe.get_doc(
+				{"doctype": "User", "email": user, "first_name": "QBR", "send_welcome_email": 0}
+			).insert(ignore_permissions=True)
+		doc = frappe.get_doc("User", user)
+		doc.set("roles", [])
+		doc.add_roles("Quick Entry User", "Quick Counter User")
+		frappe.set_user(user)
+		try:
+			self.assertFalse(frappe.has_permission("Item", "read"))
+			receipt = qe.make_entry(
+				{
+					"entry_type": "Stock Receipt",
+					"company": self.company,
+					"items": [{"item_code": item, "qty": 5, "rate": 20}],
+				}
+			)
+			bill = self.bill(item, rate=40)
+			self.assertEqual(frappe.session.user, user)
+		finally:
+			frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("Sales Order", bill["sales_order"], ["docstatus", "owner"]), (1, user))
+		self.assertEqual(frappe.db.get_value("Stock Entry", receipt["stock_entry"], "owner"), user)
+
+	def test_web_app_switch_reaches_signed_in_users(self):
+		"""Frappe keeps a user's start data: the switch must win over what it kept."""
+		from quick_billing import pwa
+
+		boot = frappe._dict(counter_pwa={"other": {"title": "Other"}}, counter_pwa_off=[f"/{pwa.SW_PATH}"])
+		with patch.object(pwa, "web_app_enabled", return_value=True):
+			pwa.extend_bootinfo(boot)
+		self.assertEqual(set(boot.counter_pwa), {"other", "quick-counter"})
+		self.assertEqual(boot.counter_pwa_off, [])
+		with patch.object(pwa, "web_app_enabled", return_value=False):
+			pwa.extend_bootinfo(boot)
+		self.assertEqual(set(boot.counter_pwa), {"other"})
+		self.assertEqual(boot.counter_pwa_off, [f"/{pwa.SW_PATH}"])
+
+	def test_manifest_covers_the_page_address(self):
+		from quick_billing import pwa
+
+		for version, prefix in (("15.1.0", "/app"), ("16.1.0", "/desk")):
+			with patch.object(frappe, "__version__", version):
+				self.assertEqual(pwa.desk_manifest()["scope"], f"{prefix}/quick-counter")

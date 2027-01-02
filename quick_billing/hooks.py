@@ -52,7 +52,10 @@ after_app_install = "quick_billing.quick_entry.setup.after_app_install"
 # Permissions / boot
 # ------------------
 
-boot_session = ["quick_billing.quick_entry.setup.boot_session", "quick_billing.pwa.boot_session"]
+boot_session = ["quick_billing.quick_entry.setup.boot_session"]
+
+# Not kept in the user's cached start data: see quick_billing/pwa.py.
+extend_bootinfo = ["quick_billing.pwa.extend_bootinfo"]
 
 # Document Events
 # ---------------

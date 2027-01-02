@@ -301,6 +301,25 @@ class QuickEntry(Document):
 	# -----------------------------------------------------------------
 
 	def on_submit(self):
+		# As the system: who may submit a Quick Entry may bill / receive with it.
+		# ERPNext also checks the user's own rights on Item, Customer ... deep inside
+		# Sales Order and Stock Entry, whatever their ignore_permissions says, and
+		# the Quick Entry roles alone don't have those.
+		with as_system() as user:
+			self.make_documents()
+		if user != "Administrator":
+			_set_owner(self, user, entry=False)
+
+		if self.entry_type == BILLING and self.send_on_whatsapp:
+			self.db_set("whatsapp_status", _("Queued"))
+			frappe.enqueue(
+				send_bill,
+				queue="short",
+				enqueue_after_commit=True,
+				quick_entry=self.name,
+			)
+
+	def make_documents(self):
 		settings = get_settings(self.company)
 		self.create_new_items(settings)
 
@@ -309,14 +328,6 @@ class QuickEntry(Document):
 			self.db_set("sales_order", self.make_sales_order(settings))
 			if self.mode_of_payment:
 				self.db_set("payment_entry", self.make_payment_entry())
-			if self.send_on_whatsapp:
-				self.db_set("whatsapp_status", _("Queued"))
-				frappe.enqueue(
-					send_bill,
-					queue="short",
-					enqueue_after_commit=True,
-					quick_entry=self.name,
-				)
 		else:
 			self.db_set("stock_entry", self.make_stock_entry(settings))
 
@@ -326,6 +337,10 @@ class QuickEntry(Document):
 		self.ignore_linked_doctypes = ("Sales Order", "Stock Entry", "Payment Entry", "Message")
 
 	def on_cancel(self):
+		with as_system():  # see on_submit
+			self.cancel_documents()
+
+	def cancel_documents(self):
 		# The payment first: a Sales Order with a live Payment Entry can't be cancelled.
 		for doctype, name in (
 			("Payment Entry", self.payment_entry),
@@ -400,16 +415,7 @@ class QuickEntry(Document):
 		if so.docstatus != 1:
 			return None
 
-		# As the system: ERPNext checks the user's own rights on Payment Entry and
-		# Sales Order in here, which counter staff don't have (and only v16 can be
-		# told not to).
-		with as_system() as user:
-			name = self._submit_payment(get_payment_entry("Sales Order", so.name))
-		if user != "Administrator":
-			frappe.db.set_value(
-				"Payment Entry", name, {"owner": user, "modified_by": user}, update_modified=False
-			)
-		return name
+		return self._submit_payment(get_payment_entry("Sales Order", so.name))
 
 	def _submit_payment(self, pe):
 		account = payment_mode_account(self.mode_of_payment, self.company)
@@ -1328,10 +1334,10 @@ def _tax_rows(taxes):
 	]
 
 
-def _set_owner(doc, user):
-	"""Make `user` the owner of the Quick Entry and everything it created."""
+def _set_owner(doc, user, entry=True):
+	"""Make `user` the owner of everything the Quick Entry created, and of the entry itself."""
 	records = [
-		("Quick Entry", doc.name),
+		("Quick Entry", doc.name if entry else None),
 		("Sales Order", doc.sales_order),
 		("Stock Entry", doc.stock_entry),
 		("Payment Entry", doc.payment_entry),

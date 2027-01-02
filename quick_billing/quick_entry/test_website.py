@@ -28,7 +28,8 @@ class TestWebsite(IntegrationTestCase):
 		self.assertEqual(site.app_link("/quick-counter"), "/quick-counter")
 
 	def test_calculator_button(self):
-		context = site.get_context(frappe._dict())
+		with patch.object(site.frappe, "get_installed_apps", return_value=["frappe", "quick_billing"]):
+			context = site.get_context(frappe._dict())
 		self.assertTrue(context.calculator_url.startswith("https://wa.me/"))
 		apps = [*frappe.get_installed_apps(), "calculator_billing"]
 		with (

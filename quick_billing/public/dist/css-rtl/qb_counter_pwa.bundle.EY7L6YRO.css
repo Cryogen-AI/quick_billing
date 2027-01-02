@@ -1,9 +1,9 @@
-/* ../../../../../tmp/tmp-972213-GAjOxP90OR2t/quick_billing/quick_billing/public/css/qb_counter_pwa.bundle.css */
+/* ../../../../../tmp/tmp-8937-N82VgmoeOs6a/quick_billing/quick_billing/public/css/qb_counter_pwa.bundle.css */
 .counter-pwa-banner {
   position: fixed;
   top: calc(var(--navbar-height, 48px) + 8px);
-  left: 50%;
-  transform: translateX(-50%);
+  right: 50%;
+  transform: translateX(50%);
   z-index: 1040;
   width: min(560px, calc(100vw - 24px));
   display: flex;
@@ -20,7 +20,7 @@
 @keyframes counter-pwa-in {
   from {
     opacity: 0;
-    transform: translate(-50%, -8px);
+    transform: translate(50%, -8px);
   }
 }
 .counter-pwa-icon {
@@ -50,8 +50,8 @@
 }
 .counter-pwa-close {
   flex: none;
-  padding-left: 4px !important;
   padding-right: 4px !important;
+  padding-left: 4px !important;
   color: var(--text-muted, #6b7280) !important;
 }
 @media (max-width: 380px) {
@@ -62,7 +62,7 @@
     flex-basis: calc(100% - 50px);
   }
   .counter-pwa-install {
-    margin-left: 50px;
+    margin-right: 50px;
   }
 }
-/*# sourceMappingURL=qb_counter_pwa.bundle.4FMEEDNF.css.map */
+/*# sourceMappingURL=qb_counter_pwa.bundle.EY7L6YRO.css.map */
