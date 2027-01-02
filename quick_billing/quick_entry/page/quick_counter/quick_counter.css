@@ -2427,6 +2427,54 @@ html.qc-full-screen #freeze {
 	}
 }
 
+/* Too narrow for the search box beside its buttons: it gets its own row. */
+@media (max-width: 380px), (min-width: 700px) and (max-width: 860px) {
+	.qc-counter .qc-search {
+		flex-wrap: wrap;
+	}
+	.qc-counter .qc-search > .qc-search-box {
+		flex: 1 1 100%;
+	}
+	.qc-counter .qc-search > .qc-look {
+		margin-right: auto;
+	}
+}
+@media (max-width: 380px) {
+	.qc-wrap .qc-party.qc-for-billing {
+		grid-template-columns: minmax(0, 1fr) 42px;
+	}
+	.qc-party.qc-for-billing > .qc-with-icon {
+		grid-column: 1 / -1;
+	}
+}
+/* Stock Receipt has one button more (New Item). */
+@media (max-width: 480px) {
+	.qc-wrap[data-view="Stock Receipt"] .qc-search {
+		flex-wrap: wrap;
+	}
+	.qc-wrap[data-view="Stock Receipt"] .qc-search > .qc-search-box {
+		flex: 1 1 100%;
+	}
+	.qc-wrap[data-view="Stock Receipt"] .qc-search > .qc-look {
+		margin-right: auto;
+	}
+}
+@media (max-width: 560px) {
+	.qc-wrap .qc-bar > .btn.qc-export {
+		grid-column: 1 / -1;
+		width: 100%;
+	}
+}
+/* Four payment modes stand two by two, not three and one. */
+@media (min-width: 700px) and (max-width: 860px) {
+	.qc-pay-modes:has(> :nth-child(4):last-child) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+.qc-wrap .form-control::placeholder {
+	text-overflow: ellipsis;
+}
+
 /* ---- busy ---- */
 .qc-busy {
 	z-index: 130;

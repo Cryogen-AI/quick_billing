@@ -32,7 +32,7 @@
 	"close": '<path d="m5 5 14 14M19 5 5 19"/>',
 } -%}
 {%- macro icon(name) -%}<svg class="i" viewBox="0 0 24 24" aria-hidden="true">{{ paths[name] }}</svg>{%- endmacro -%}
-{%- macro brand() -%}<img class="mark" src="{{ img }}mark.svg" width="68" height="69" alt=""><span>Cryogen.<em>AI</em></span>{%- endmacro -%}
+{%- macro brand() -%}<img class="mark" src="/assets/quick_billing/images/login/cryogen-mark.png" width="68" height="69" alt=""><span>Cryogen.<em>AI</em></span>{%- endmacro -%}
 
 {%- macro mini(name, menu) -%}
 <div class="mini" aria-hidden="true">
@@ -107,7 +107,7 @@
 	<meta property="og:title" content="{{ title }}">
 	<meta property="og:image" content="{{ frappe.utils.get_url(img ~ 'hero.webp') }}">
 	<meta name="theme-color" content="#f7f5ff">
-	<link rel="icon" href="/assets/quick_billing/images/login/cryogen-mark.svg" type="image/svg+xml">
+	<link rel="icon" href="/assets/quick_billing/images/login/cryogen-mark.png" type="image/png">
 	<link rel="preload" href="/assets/quick_billing/fonts/figtree/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 	<style>{% include "quick_billing/templates/includes/qb_site.css" %}</style>
 </head>
@@ -214,7 +214,7 @@
 </section>
 
 <section class="start" id="start">
-	<img class="round" src="/assets/quick_billing/images/login/cryogen-mark.svg" width="88" height="87" alt="">
+	<img class="round" src="/assets/quick_billing/images/login/cryogen-tile.png" width="88" height="87" alt="">
 	<div><h2>{{ _("Ready to Get Started?") }}</h2><p>{{ _("Choose the right billing solution for your business and start in minutes.") }}</p></div>
 	<div class="btns"><a class="btn white" href="{{ calculator_url }}"{% if not calculator_here %} target="_blank" rel="noopener"{% endif %}>{{ _("Try Calculator Billing") }} {{ icon("arrow") }}</a><a class="btn ghost" href="{{ quick_url }}">{{ _("Try Quick Billing") }} {{ icon("arrow") }}</a></div>
 </section>

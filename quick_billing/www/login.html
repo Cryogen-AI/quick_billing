@@ -51,6 +51,8 @@
 {% endblock %}
 
 {% block content %}
+{# This page has its own design: Cryogen Login, when installed, must not restyle it. #}
+<script>document.body.classList.remove("cryogen-login", "cl-dark");</script>
 <!-- {{ for_test }} -->
 <div class="qb-login" id="page-login">
 	<div class="qb-art" aria-hidden="true">
@@ -81,7 +83,7 @@
 
 	<aside class="qb-brand">
 		<div class="qb-logo">
-			<img src="/assets/quick_billing/images/login/cryogen-mark.svg" alt="" width="110" height="109">
+			<img src="/assets/quick_billing/images/login/cryogen-tile.png" alt="" width="110" height="109">
 			<div>
 				<div class="qb-name">Cryogen.<span>AI</span></div>
 				<div class="qb-tag">Intelligence. Automated.</div>

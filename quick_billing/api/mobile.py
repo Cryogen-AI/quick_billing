@@ -90,6 +90,9 @@ def company_setup(company):
 		frappe.db.get_value("Currency", out.get("currency"), "symbol") if out.get("currency") else None
 	)
 	out["company_name"] = frappe.db.get_value("Company", company, "company_name")
+	# Billing Hub, when it is there: "the subscription ends on ...".
+	for method in frappe.get_hooks("billing_subscription"):
+		out["subscription"] = frappe.get_attr(method)(company)
 	return out
 
 
