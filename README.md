@@ -3,6 +3,18 @@
 Quick Entry and the **Quick Counter** page for ERPNext (Frappe v15 / v16).
 Needs only Frappe and ERPNext.
 
+### Download the Android app
+
+**[Download Quick Billing for Android (APK)](https://cryogenai.frappe.cloud/assets/quick_billing/mobile/quick-billing.apk)**: version 1.7.0, 1.2 MB, Android 7 or later
+
+Second link, for people with access to this repository:
+[quick-billing.apk on GitHub](https://github.com/Cryogen-AI/quick_billing/raw/HEAD/quick_billing/public/mobile/quick-billing.apk)
+
+1. Open the link on the phone and tap the downloaded file. If Android asks, allow installing
+   apps from your browser.
+2. Sign in with your user name and password. The app opens
+   [cryogenai.frappe.cloud](https://cryogenai.frappe.cloud); for another site tap **Change site**.
+
 ### Install
 
 ```bash
@@ -20,17 +32,31 @@ Default*) then appear in Quick Entry Settings. Without it the option is hidden.
 
 One screen — **Quick Entry** (`/app/quick-entry`, workspace *Quick Entry*) — for
 counter staff who should not have to learn Item, Sales Order and Stock Entry.
-**Quick Counter** (`/app/quick-counter`) is the till-style page on top of it:
-scan a barcode or search items, adjust qty / rate with + / −, and press
-**Submit Bill** / **Receive Stock** (Ctrl + Enter). Its **Stock** tab (next to
-Billing and Stock Receipt) lists the warehouse's stock (filter, *In stock
-only*; **Bill** / **Receive** add the item to that tab) and has **New Item**:
-name, item group, unit, selling rate, barcode and optional opening stock
-(qty + cost, received with a Stock Receipt). The **Sales** tab shows counter sales for a date range
-(From / To, or Today, Yesterday, This Week, This Month, Last 30 Days): bills,
-items sold, total qty and sales amount, then sales by date and item-wise qty
-and amount. Amounts are before taxes (the total incl. taxes is shown too);
-cancelled bills are left out; Quick Counter Only users see their own bills.
+**Quick Counter** (`/app/quick-counter`) is the till-style page on top of it. It
+fills the screen, works on phones, tablets and PCs, and has a light and a dark
+look (sun / moon button; it starts with the desk's theme). All its messages,
+questions, forms and pick lists are its own (`QC_UI` and `QCPick` in
+`quick_counter.js`); Frappe's popups come back as soon as another page opens.
+
+| Screen | What it does |
+|---|---|
+| **Dashboard** | sales, items, bills and gross profit (managers) or average bill of a period against the one before, payment modes, best sellers, latest entries |
+| **Quick Billing** | a POS: items on the left as a **grid** or a **list** (the choice is remembered), filtered by Item Group; the bill on the right. Scan or tap items, + / − the quantity, change the rate, pick customer and payment, **Submit Bill** (Ctrl + Enter). Billing more than the stock asks first |
+| **Stock Receipt** | the same list, received: optional **Supplier** and **Invoice Number** (also written in the Stock Entry's remarks), date (not in the future). A saved receipt can be edited or cancelled |
+| **Stock** | available stock, rate and status of each item; **Add Item** (with optional opening stock), edit, **Bill** / **Receive** |
+| **Sales** | bills of a date range, of one item or payment mode; by date, item and cashier; growth; **Export** (CSV) |
+| **Manage** | managers: bills, customers, item groups, and the counter's settings (printing, low stock, first payment mode, WhatsApp) |
+
+**Rules the counter keeps** (`quick_entry/test_business_rules.py`): a bill in another unit (Box) needs
+that unit on the Item, and is billed in it; editing a price changes only the item's general price of its
+own unit; a customer's own price is never saved as the general one; stock received needs a cost; a bill
+left as a draft Sales Order has no payment mode; the same bill sent twice is made once.
+
+Amounts are before taxes unless they say *incl. tax*; cancelled bills are left
+out; Quick Counter Only users see their own bills. Gross profit = sales before
+tax − cost of the items when they were billed; lines without a cost are counted
+and shown.
+
 **Mode of Payment.** In Billing, a **Payment** row under the customer lists the
 company's Modes of Payment (only enabled ones with an account for that company,
 *Mode of Payment > Accounts*) and **Pay Later**. Pick one and, on submit, a
@@ -174,6 +200,74 @@ asked. Needs HTTPS (as on Frappe Cloud).
   offline page when there is no network; it caches nothing.
 - Every counter app carries its own copy; on a site with several, the first
   one loaded registers the worker and each page installs as its own app.
+
+### Mobile app (Android)
+
+The **Quick Billing** Android app signs in to this site and works with the counter's own
+rules: same roles, User Permissions, companies and settings. It needs nothing but this app.
+Run `bench --site <site> migrate` after updating.
+
+**The APK** is `quick_billing/public/mobile/quick-billing.apk`, so every site with this app serves it at
+`/assets/quick_billing/mobile/quick-billing.apk`. For a new version replace that file, signed with the
+same key, and change the version number at the top of this page.
+
+**Phones.** Each sign-in makes a **Quick Billing Device** record (desk, System Manager). Untick
+*Enabled* there to sign a phone out. A phone is also signed out when its user is disabled or
+changes password, or after 60 days without use. Only a hash of the phone's token is stored,
+and the token opens nothing but the methods below (`quick_billing/api/auth.py`).
+
+**API.** `POST /api/method/quick_billing.api.mobile.<method>` with a JSON body and the header
+`X-Quick-Billing-Token: <token>`. Answers are in `message`; errors are Frappe's usual ones
+(401 = sign in again).
+
+| Method | Arguments |
+|---|---|
+| `ping` (no token) | |
+| `login` (no token) | `usr`, `pwd`, `device_id`, `device_name`, `app_version`; with two-factor on, again with `otp`, `tmp_id` |
+| `logout`, `session` | |
+| `company_setup` | `company` |
+| `dashboard` | `company`, `period` (today, week, month, last_month, year) |
+| `sales_summary` | `company`, `from_date`, `to_date` |
+| `catalog` | `company`, `entry_type` (Billing / Stock Receipt), `txt` (name or barcode), `item_group`, `start`, `page_len` |
+| `catalog_groups` | `company`, `entry_type` |
+| `item_rate` | `company`, `item_code`, `customer`, `entry_type` |
+| `preview_bill` | `data`: company, customer, items |
+| `create_bill` | `data`: **request_id**, company, customer, mode_of_payment, whatsapp_number, send_on_whatsapp, items [item_code, qty, rate, uom] |
+| `create_receipt` | `data`: **request_id**, company, supplier, supplier_invoice_no, posting_date, items |
+| `update_receipt`, `cancel_receipt` | `name`, `data` (with a **request_id** too) |
+| `entries` | `company`, `entry_type`, `txt`, `from_date`, `to_date`, `start`, `page_len` |
+| `entry`, `entry_print`, `entry_pdf` | `name` |
+| `stock` | `company`, `txt`, `in_stock_only`, `start`, `page_len` |
+| `item`, `create_item`, `update_item` | `company`, `item_code` / `data` |
+| `lookup` | `kind` (customer, supplier, item_group, uom, item_tax_template, hsn), `company`, `txt` |
+| `customer`, `create_customer` | `company`, `customer` / `data`: company, customer_name, whatsapp_number |
+
+`request_id` is a new UUID for every bill, receipt and edit. Send the *same* one again when no answer
+came: the entry already made is returned (`already_made: 1`), never a second one.
+
+### Website
+
+`/quick-billing` is the public Cryogen.AI website (computer, tablet and phone browser). It
+opens without a login. To make it the first page of a site: **Website Settings > Home Page** =
+`quick-billing`. Users who are signed in still get their own start page.
+
+- Phone, email and the figures under the photo (`STATS`): `quick_billing/www/quick_billing.py`.
+- Text: `www/quick-billing.html`. Styles: `templates/includes/qb_site.css`. Images: `public/images/site/`.
+- **Use Quick Billing** opens the counter (through the login page for visitors). **Use Calculator
+  Billing** opens the `calculator_billing` app when it is on the same site, else WhatsApp.
+
+### Login page
+
+`/login` has the Cryogen.AI look (`quick_billing/www/login.html`, `login.css`,
+`login.py`). It replaces Frappe's page for **every user of the site** where the app is
+installed; sign-in itself still runs on Frappe's own `login.js` and `frappe.www.login`
+(two-factor, password reset, email link, social and LDAP login).
+
+- Label *Email or Username* and signing in with a username: tick **Allow Login using
+  User Name** in System Settings.
+- *Sign up* shows only when sign-ups are enabled in Website Settings.
+- Images: `public/images/login/`. Font: Figtree (OFL), `public/fonts/figtree/`.
+- To go back to Frappe's page, remove `www/login.*`.
 
 ### License
 

@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "sources": ["../../../../../../../../tmp/tmp-972213-Il71bV3TdKEr/quick_billing/quick_billing/public/css/qb_counter_lock.bundle.css"],
+  "sources": ["../../../../../../../../tmp/tmp-8937-9vT00Aeugjy1/quick_billing/quick_billing/public/css/qb_counter_lock.bundle.css"],
   "sourcesContent": ["/* Counter-only users: hide desk navigation that leads nowhere for them. */\nbody.quick-counter-only .navbar .search-bar,\nbody.quick-counter-only .navbar .dropdown-help,\nbody.quick-counter-only .navbar .dropdown-notifications,\nbody.quick-counter-only .navbar .sidebar-toggle-btn,\nbody.quick-counter-only .navbar-brand + .navbar-breadcrumbs,\nbody.quick-counter-only #navbar-breadcrumbs {\n\tdisplay: none !important;\n}\n"],
   "mappings": ";AACA;AAAA;AAAA;AAAA;AAAA;AAAA;AAMC;AAAA;",
   "names": []

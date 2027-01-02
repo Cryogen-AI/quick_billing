@@ -19,7 +19,11 @@ frappe.ui.form.on("Quick Entry", {
 		}));
 		frm.set_query("item_code", "items", () => ({
 			query: `${QE_API}.search_items`,
-			filters: { entry_type: frm.doc.entry_type },
+			filters: {
+				entry_type: frm.doc.entry_type,
+				company: frm.doc.company,
+				warehouse: frm.doc.warehouse,
+			},
 		}));
 	},
 
@@ -97,6 +101,10 @@ frappe.ui.form.on("Quick Entry", {
 			.then(({ message }) => {
 				frm.set_value("whatsapp_number", (message && message.whatsapp_number) || "");
 			});
+		// The customer may have prices of its own.
+		(frm.doc.items || []).forEach((row) => {
+			if (row.item_code) frm.events.fetch_item(frm, row.doctype, row.name);
+		});
 	},
 
 	load_defaults(frm) {
@@ -152,6 +160,7 @@ frappe.ui.form.on("Quick Entry", {
 					company: frm.doc.company,
 					entry_type: frm.doc.entry_type,
 					warehouse: frm.doc.warehouse,
+					customer: frm.doc.entry_type === "Billing" ? frm.doc.customer : null,
 				},
 			})
 			.then(({ message }) => {

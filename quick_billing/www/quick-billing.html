@@ -1,0 +1,276 @@
+{#- Cryogen.AI billing website. A page of its own (not web.html): the site's navbar, footer
+    and theme do not apply here. Data: quick_billing.py. Styles: templates/includes/qb_site.css -#}
+{%- set img = "/assets/quick_billing/images/site/" -%}
+{%- set paths = {
+	"arrow": '<path d="M4 12h16M14 6l6 6-6 6"/>',
+	"down": '<path d="m6 9 6 6 6-6"/>',
+	"check": '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+	"play": '<circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/>',
+	"badge": '<path d="M12 3 18.500 5.800 21 12l-2.500 6.200L12 21l-6.500-2.800L3 12l2.500-6.200z"/><path d="m8.800 11.300 3.200 3.200 3.200-3.200"/>',
+	"store": '<path d="M4 4h16l1.500 5a2.900 2.900 0 0 1-4.700 1.500 3.300 3.300 0 0 1-4.800 0 3.300 3.300 0 0 1-4.800 0A2.900 2.900 0 0 1 2.500 9zM4 12v8.500h16V12M9.500 20.500V15h5v5.500"/>',
+	"users": '<circle cx="12" cy="8" r="3.600"/><path d="M5.500 20.500v-1.800a6.500 6.500 0 0 1 13 0v1.800zM6 5.500a3 3 0 0 0-.3 5.500M18 5.500a3 3 0 0 1 .3 5.500M2 19v-1.500c0-1.800.9-3 2.200-3.800M22 19v-1.500c0-1.800-.9-3-2.200-3.800"/>',
+	"bolt": '<path d="M13.500 2.500 4.500 13.500H11l-1.500 8 9-11H12z"/>',
+	"shield": '<path d="M12 2.500 20 5.500v6c0 5-3.300 8.300-8 10-4.700-1.700-8-5-8-10v-6z"/><path d="m8.500 12 2.500 2.500 4.500-4.700"/>',
+	"cart": '<path d="M2 4h3l2.800 11.500h10.700L21 7.500H6"/><circle cx="9" cy="19.500" r="1.600"/><circle cx="17.200" cy="19.500" r="1.600"/>',
+	"medical": '<rect x="3" y="7" width="18" height="14" rx="2.500"/><path d="M8.500 7V3.500h7V7M12 10.800v6.400M8.800 14h6.400"/>',
+	"hanger": '<path d="M9.500 6.200A2.600 2.600 0 1 1 12 8.800V11M12 11l9.300 6.300c1.200.9.700 2.700-.8 2.700h-17c-1.500 0-2-1.800-.8-2.700z"/>',
+	"laptop": '<rect x="4" y="4.500" width="16" height="12" rx="1.500"/><path d="M2 16.500h20l-1 3.500H3z"/>',
+	"basket": '<path d="M2.500 10h19l-2.300 10.500H4.800zM7 10l4-6.500h2L17 10M9 13.800v3M12 13.800v3M15 13.800v3"/>',
+	"grid": '<rect x="3.500" y="3.500" width="7" height="7" rx="1.500"/><rect x="13.500" y="3.500" width="7" height="7" rx="1.500"/><rect x="3.500" y="13.500" width="7" height="7" rx="1.500"/><rect x="13.500" y="13.500" width="7" height="7" rx="1.500"/>',
+	"bell": '<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.500 2 6.500H4S6 15 6 10M10 20.500h4"/>',
+	"box": '<path d="m12 2.500 8.500 4.500v10L12 21.500 3.500 17V7zM3.800 7.200 12 11.700l8.200-4.500M12 11.700v9.500"/>',
+	"layers": '<path d="m12 3 9.500 5L12 13 2.500 8zM2.500 12.500l9.500 5 9.500-5M2.500 16.700l9.500 5 9.500-5"/>',
+	"chart": '<path d="M4 20V10.500M10 20V4M16 20v-7M21.500 20h-20"/>',
+	"swap": '<path d="M4 8h16M15.500 3.500 20 8l-4.500 4.500M20 16.500H4M8.500 12 4 16.500 8.500 21"/>',
+	"gear": '<circle cx="12" cy="12" r="3.200"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100"/>',
+	"search": '<circle cx="10.500" cy="10.500" r="7"/><path d="m16 16 5.500 5.500"/>',
+	"trash": '<path d="M4 6.500h16M9 6.500v-3h6v3M6 6.500l1 14h10l1-14M10 11v5.500M14 11v5.500"/>',
+	"phone": '<path d="M5 3h4l1.800 5-2.500 1.800a13 13 0 0 0 6 6L16 13.200l5 1.800v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/>',
+	"mail": '<rect x="2.500" y="4.500" width="19" height="15" rx="2.500"/><path d="m3.500 7 8.500 6.300L20.500 7"/>',
+	"chat": '<path d="M12 3a9 9 0 0 1 0 18 9 9 0 0 1-4.400-1.100L3 21l1.200-4.400A9 9 0 0 1 12 3M8.500 10.500h7M8.500 14h4.500"/>',
+	"menu": '<path d="M3.500 6.500h17M3.500 12h17M3.500 17.500h17"/>',
+	"close": '<path d="m5 5 14 14M19 5 5 19"/>',
+} -%}
+{%- macro icon(name) -%}<svg class="i" viewBox="0 0 24 24" aria-hidden="true">{{ paths[name] }}</svg>{%- endmacro -%}
+{%- macro brand() -%}<img class="mark" src="/assets/quick_billing/images/login/cryogen-mark.png" width="68" height="69" alt=""><span>Cryogen.<em>AI</em></span>{%- endmacro -%}
+
+{%- macro mini(name, menu) -%}
+<div class="mini" aria-hidden="true">
+	<div class="m-top"><span class="logo">{{ brand() }}</span><i></i><b>{{ name }}</b>{{ icon("bell") }}<em>A</em></div>
+	<div class="m-body">
+		<div class="m-side">{% for ic, label in menu %}<div{% if loop.first %} class="on"{% endif %}>{{ icon(ic) }}{{ label }}</div>{% endfor %}</div>
+		{{ caller() }}
+	</div>
+</div>
+{%- endmacro -%}
+
+{%- macro solution(id, ic, name, line, points, url, here, art) -%}
+<article class="sol" id="{{ id }}">
+	<header><span class="tile {{ id }}">{{ icon(ic) if ic else calc_icon() }}</span><div><h3>{{ name }}</h3><p>{{ line }}</p></div></header>
+	<ul>{% for p in points %}<li>{{ icon("check") }}{{ p }}</li>{% endfor %}</ul>
+	<div class="btns">
+		<button type="button" class="btn line" data-view="{{ id }}">{{ _("Learn More") }} {{ icon("arrow") }}</button>
+		<a class="btn" href="{{ url }}"{% if not here %} target="_blank" rel="noopener"{% endif %}>{{ _("Use {0}").format(name) }} {{ icon("arrow") }}</a>
+	</div>
+	{{ art }}
+	{{ caller() }}
+</article>
+{%- endmacro -%}
+{%- macro calc_icon() -%}<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="1" width="16" height="22" rx="3" fill="#6227d8"/><path fill="#e9e0fd" d="M7 4.500h10v4H7zM7 11.500h2.500v2.500H7zM10.800 11.500h2.500v2.500h-2.500zM14.500 11.500H17v2.500h-2.500zM7 16.500h2.500V19H7zM10.800 16.500h2.500V19h-2.500zM14.500 16.500H17V19h-2.500z"/></svg>{%- endmacro -%}
+
+{%- set calc_art -%}
+<svg class="art calc" viewBox="0 0 280 340" aria-hidden="true">
+	<defs>
+		<linearGradient id="k1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4efff"/><stop offset="1" stop-color="#d3c3fb"/></linearGradient>
+		<linearGradient id="k2" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a98bf5"/><stop offset="1" stop-color="#7a50e6"/></linearGradient>
+		<linearGradient id="k3" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8a5cf0"/><stop offset="1" stop-color="#4c1bb8"/></linearGradient>
+	</defs>
+	<g transform="matrix(.94 -.17 -.13 .97 48 42)">
+		<rect x="12" y="10" width="216" height="280" rx="28" fill="#b7a0f3"/><rect width="218" height="284" rx="28" fill="url(#k1)" stroke="#fff" stroke-width="2"/>
+		<rect x="17" y="18" width="184" height="66" rx="13" fill="url(#k2)"/><rect x="31" y="31" width="156" height="40" rx="7" fill="#fbf9ff"/>
+		{%- for k in "789÷456×123−0.=" %}
+		{%- set x = 17 + (loop.index0 % 4) * 47.500 %}{%- set y = 100 + (loop.index0 // 4) * 44 %}
+		{%- if k == "=" %}{% else %}
+		<rect x="{{ x }}" y="{{ y + 3 }}" width="41" height="36" rx="9" fill="#c0abf5"/><rect x="{{ x }}" y="{{ y }}" width="41" height="36" rx="9" fill="#f3eeff"/>
+		<text x="{{ x + 20.500 }}" y="{{ y + 26 }}" text-anchor="middle" fill="#4a1fb0" font-size="22" font-weight="600">{{ k }}</text>{% endif %}
+		{%- endfor %}
+		<rect x="112" y="232" width="88.500" height="36" rx="9" fill="url(#k3)"/><path d="M146 245h20M146 254h20" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+	</g>
+</svg>
+{%- endset -%}
+{%- set scan_art -%}
+<svg class="art scan" viewBox="0 0 330 300" aria-hidden="true">
+	<defs>
+		<linearGradient id="s1" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#77739b"/><stop offset=".5" stop-color="#48446d"/><stop offset="1" stop-color="#2d2a4c"/></linearGradient>
+		<linearGradient id="s2" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#35315a"/><stop offset=".5" stop-color="#5f5b86"/><stop offset="1" stop-color="#3b3763"/></linearGradient>
+		<linearGradient id="s3" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#7a2bea"/><stop offset=".5" stop-color="#d9b3ff"/><stop offset="1" stop-color="#8f3df0"/></linearGradient>
+		<linearGradient id="s4" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e2d5fd" stop-opacity=".5"/><stop offset="1" stop-color="#cbb5fa"/></linearGradient>
+	</defs>
+	<path fill="url(#s4)" d="M168 10h112c30 0 46 18 46 46v190c0 26-16 44-42 44H176c-30 0-44-22-34-48l14-36c10-28-12-40-6-66 4-20-14-30-14-60C136 38 142 10 168 10Z"/>
+	<path fill="#c9a6ff" opacity=".35" d="M78 118 6 176v70h132l24-112z"/>
+	<path d="M10 172v66M19 172v66M33 172v66M42 172v66M56 172v66M68 172v66M77 172v66M91 172v66M103 172v66M117 172v66M127 172v66" stroke="#5a20d6" stroke-width="5"/>
+	<path fill="url(#s2)" d="M176 118c26-14 56-20 74-12 8 34 26 82 44 124 10 24 0 40-20 45-17 4-30-3-38-22-16-38-30-84-60-135Z"/>
+	<path fill="#262342" d="M170 122c16-3 28 2 34 16l12 30c-22 8-38-4-46-46Z"/>
+	<path fill="url(#s1)" d="M66 92C58 60 84 48 122 40l78-15c42-8 66 2 70 30 4 30-14 48-46 56l-92 22c-38 8-60-10-66-41Z"/>
+	<path fill="#8a86ae" opacity=".55" d="M92 54c30-12 78-21 118-25 20-2 38 2 46 12-46-8-110 6-150 24-10 4-22-7-14-11Z"/>
+	<path fill="#17142f" d="M74 94c-6-20 6-29 30-34l54-11c20-4 32 2 34 17 2 17-8 26-28 31l-52 13c-22 5-33 0-38-16Z"/>
+	<path fill="url(#s3)" d="M88 93c-4-12 4-17 20-21l46-10c14-3 22 0 23 9 1 10-6 15-19 18l-44 11c-15 4-23 2-26-7Z"/>
+</svg>
+{%- endset -%}
+<!DOCTYPE html>
+<html lang="{{ frappe.local.lang or 'en' }}">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>{{ title }}: {{ _("Calculator Billing and Quick Billing for shops") }}</title>
+	<meta name="description" content="{{ _('From simple calculator billing to a complete POS with inventory. Built on Frappe / ERPNext.') }}">
+	<meta property="og:title" content="{{ title }}">
+	<meta property="og:image" content="{{ frappe.utils.get_url(img ~ 'hero.webp') }}">
+	<meta name="theme-color" content="#f7f5ff">
+	<link rel="icon" href="/assets/quick_billing/images/login/cryogen-mark.png" type="image/png">
+	<link rel="preload" href="/assets/quick_billing/fonts/figtree/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+	<style>{% include "quick_billing/templates/includes/qb_site.css" %}</style>
+</head>
+<body>
+<a class="skip" href="#main">{{ _("Skip to content") }}</a>
+<header class="top" id="top">
+	<div class="wrap">
+		<a class="logo" href="#home" aria-label="Cryogen.AI">{{ brand() }}</a>
+		<button class="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="{{ _('Menu') }}">{{ icon("menu") }}{{ icon("close") }}</button>
+		<nav id="nav" aria-label="{{ _('Main') }}">
+			<a href="#home" class="on">{{ _("Home") }}</a>
+			<div class="drop">
+				<button type="button" aria-expanded="false">{{ _("Solutions") }} {{ icon("down") }}</button>
+				<div class="sub"><a href="#calculator">{{ _("Calculator Billing") }}</a><a href="#quick">{{ _("Quick Billing") }}</a></div>
+			</div>
+			<a href="#features">{{ _("Features") }}</a>
+			<a href="#pricing">{{ _("Pricing") }}</a>
+			<a href="#screens">{{ _("Screens") }}</a>
+			<a href="#contact">{{ _("Contact") }}</a>
+		</nav>
+		<a class="btn go" href="{{ start_url }}">{{ _("Get Started") }} {{ icon("arrow") }}</a>
+	</div>
+</header>
+
+<main id="main">
+<section class="hero" id="home">
+	<div class="photo"><img src="{{ img }}hero.webp" width="1672" height="941" alt="{{ _('Quick Billing on a shop counter with a barcode scanner and a receipt printer') }}" fetchpriority="high"></div>
+	<div class="wrap">
+		<p class="pill">{{ icon("badge") }}{{ _("Retail & Business Billing Suite") }}</p>
+		<h1>{{ _("Two Billing Solutions.") }}<br>{{ _("One") }} <em>{{ _("Smarter Business.") }}</em></h1>
+		<p class="lead">{{ _("Choose the billing solution that fits your business. From simple calculator billing to a complete POS with inventory — Cryogen.AI helps you bill faster, manage better and grow smarter.") }}</p>
+		<div class="btns"><a class="btn" href="#solutions">{{ _("Explore Solutions") }} {{ icon("arrow") }}</a><button type="button" class="btn line" data-view="quick">{{ icon("play") }} {{ _("See Demo") }}</button></div>
+	</div>
+</section>
+
+<section class="stats" aria-label="{{ _('At a glance') }}"><div class="wrap">
+	{%- for ic, big, small in stats %}<div>{{ icon(ic) }}<p><b>{{ _(big) }}</b>{{ _(small) }}</p></div>{% endfor %}
+</div></section>
+
+<section class="wrap" id="solutions">
+	<h2>{{ _("Our") }} <em>{{ _("Billing Solutions") }}</em></h2>
+	<p class="under">{{ _("Two powerful ways to manage billing for your business.") }}</p>
+	<div class="sols">
+	{% call solution("calculator", "", _("Calculator Billing"), _("Simple and fast billing like a calculator."), [_("Quick billing without inventory setup"), _("No manual customer entry"), _("Cash, UPI, Bank and split payments"), _("Expense and money transfer management")], calculator_url, calculator_here, calc_art) %}
+		{% call mini("Calculator Billing", [("store", "Calculator Billing"), ("box", "Expenses"), ("swap", "Money Transfer"), ("chart", "Reports"), ("gear", "Manage")]) %}
+		<div class="m-main calc"><h4>Billing</h4><div class="cols"><div class="pad"><output>₹0.00</output>{% for k in "789÷456×123−0.+=" %}<span{% if k == "=" %} class="eq"{% endif %}>{{ k }}</span>{% endfor %}</div>
+			<div class="pay"><div class="well"><b>Payment Mode</b><div class="modes"><span class="on">Cash</span><span>UPI</span><span>Bank</span><span>Split</span></div></div><b>Remarks</b><div class="inp">Enter remarks...</div><div class="cta">Save Billing</div></div></div></div>
+		{% endcall %}
+	{% endcall %}
+	{% call solution("quick", "cart", _("Quick Billing"), _("Complete POS with stock and business management."), [_("Barcode-based fast checkout"), _("Stock & inventory management"), _("Customer management"), _("Stock receipts and sales reports")], quick_url, True, scan_art) %}
+		{% call mini("Quick Billing", [("store", "Billing"), ("box", "Stock Receipt"), ("layers", "Stock"), ("chart", "Sales"), ("gear", "Manage")]) %}
+		<div class="m-main quick"><div class="cols"><div class="bill"><h4>Billing</h4><div class="inp">{{ icon("search") }}Scan barcode or search item...<s></s></div>
+			<table><tr><th>Item<th>Qty<th>Rate (₹)<th>Amount (₹)<th></tr>{% for n, r, c in [("Butter Milk", "40.00", "#2f8f5b"), ("Egg", "60.00", "#f2a56b"), ("Rice", "50.00", "#d8a04d")] %}<tr><td><u style="background:{{ c }}"></u>{{ n }}<td>1<td>{{ r }}<td>{{ r }}<td class="red">{{ icon("trash") }}</tr>{% endfor %}</table>
+			<div class="foot"><span>+ Add Item</span><span class="red">{{ icon("trash") }}Clear</span></div></div>
+			<div class="pay"><b>Customer</b><div class="inp dark">Walk-in Customer{{ icon("down") }}</div><b>Payment Mode</b><div class="modes"><span class="on">Cash</span><span>Card</span><span>UPI</span></div><dl class="well"><dt>Items<dd>3<dt>Total Qty<dd>3<dt>Total Amount<dd class="big">₹150.00</dl><div class="cta">Pay Now {{ icon("arrow") }}</div></div></div></div>
+		{% endcall %}
+	{% endcall %}
+	</div>
+</section>
+
+<section class="wrap" id="features">
+	<h2>{{ _("Key") }} <em>{{ _("Features") }}</em></h2>
+	<p class="under">{{ _("Everything you need to run your business efficiently.") }}</p>
+	<ul class="cards six">
+	{%- for file, label in [("barcode", _("Barcode Billing")), ("stock", _("Stock Management")), ("customers", _("Customer Management")), ("reports", _("Sales & Reports")), ("transfer", _("Expense & Transfer")), ("print", _("Print & WhatsApp Bill"))] %}
+		<li><img src="{{ img }}{{ file }}.webp" width="300" height="270" alt="" loading="lazy">{{ label }}</li>
+	{%- endfor %}
+	</ul>
+</section>
+
+<section class="wrap" id="business">
+	<h2>{{ _("Suitable for") }} <em>{{ _("All Types of Businesses") }}</em></h2>
+	<p class="under">{{ _("Flexible, simple and powerful for a wide range of retail businesses.") }}</p>
+	<ul class="cards seven">
+	{%- for ic, label in [("cart", _("Supermarkets")), ("store", _("Grocery Stores")), ("medical", _("Pharmacies")), ("hanger", _("Apparel Stores")), ("laptop", _("Electronics")), ("basket", _("Retail Shops")), ("grid", _("and More..."))] %}
+		<li>{{ icon(ic) }}{{ label }}</li>
+	{%- endfor %}
+	</ul>
+</section>
+
+<section class="wrap" id="screens">
+	<h2>{{ _("See the") }} <em>{{ _("Screens") }}</em></h2>
+	<p class="under">{{ _("Press a screen to see it full size.") }}</p>
+	<div class="shots">
+		<button type="button" data-view="calculator"><img src="{{ img }}screen-calculator.webp" width="1672" height="941" alt="{{ _('Calculator Billing screen') }}" loading="lazy"><span>{{ _("Calculator Billing") }}</span></button>
+		<button type="button" data-view="quick"><img src="{{ img }}screen-quick.webp" width="1672" height="941" alt="{{ _('Quick Billing screen') }}" loading="lazy"><span>{{ _("Quick Billing") }}</span></button>
+	</div>
+</section>
+
+<section class="wrap duo">
+	<article id="pricing">
+		<img src="{{ img }}shop.webp" width="300" height="270" alt="" loading="lazy">
+		<div><h2>{{ _("Pricing") }}</h2><p>{{ _("Tell us about your shop and we will send you the price for the billing you need.") }}</p>
+		<a class="btn" href="{{ whatsapp.price }}" target="_blank" rel="noopener">{{ _("Ask for the Price") }} {{ icon("arrow") }}</a></div>
+	</article>
+	<article id="contact">
+		<img src="{{ img }}pos.webp" width="300" height="270" alt="" loading="lazy">
+		<div><h2>{{ _("Contact") }}</h2><ul>
+			<li><a href="{{ phone_link }}">{{ icon("phone") }}{{ phone }}</a></li>
+			<li><a href="{{ whatsapp.contact }}" target="_blank" rel="noopener">{{ icon("chat") }}{{ _("Message us on WhatsApp") }}</a></li>
+			<li><a href="mailto:{{ email }}">{{ icon("mail") }}{{ email }}</a></li>
+		</ul></div>
+	</article>
+</section>
+
+<section class="start" id="start">
+	<img class="round" src="/assets/quick_billing/images/login/cryogen-tile.png" width="88" height="87" alt="">
+	<div><h2>{{ _("Ready to Get Started?") }}</h2><p>{{ _("Choose the right billing solution for your business and start in minutes.") }}</p></div>
+	<div class="btns"><a class="btn white" href="{{ calculator_url }}"{% if not calculator_here %} target="_blank" rel="noopener"{% endif %}>{{ _("Try Calculator Billing") }} {{ icon("arrow") }}</a><a class="btn ghost" href="{{ quick_url }}">{{ _("Try Quick Billing") }} {{ icon("arrow") }}</a></div>
+</section>
+</main>
+
+<dialog class="view" aria-label="{{ _('Screens') }}">
+	<div class="bar">
+		<button type="button" data-view="calculator">{{ _("Calculator Billing") }}</button><button type="button" data-view="quick">{{ _("Quick Billing") }}</button>
+		<button type="button" class="shut" aria-label="{{ _('Close') }}">{{ icon("close") }}</button>
+	</div>
+	<div class="pan"><img width="1672" height="941" alt=""></div>
+	{%- for id, text, url, here in [("calculator", _("Type the amount like on a calculator, choose Cash, UPI, Bank or Split, and save. Expenses and money transfers are kept in the same place."), calculator_url, calculator_here), ("quick", _("Scan or search items, see the stock, choose the customer and the payment, and submit. Stock receipts and sales reports are in the same app."), quick_url, True)] %}
+	<div class="say" data-for="{{ id }}" hidden><p>{{ text }}</p><a class="btn" href="{{ url }}"{% if not here %} target="_blank" rel="noopener"{% endif %}>{{ _("Use Calculator Billing") if id == "calculator" else _("Use Quick Billing") }} {{ icon("arrow") }}</a></div>
+	{%- endfor %}
+</dialog>
+
+<script>
+(() => {
+	const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+	const top = $(".top"), burger = $(".burger"), drop = $(".drop"), dropBtn = $(".drop button");
+	const menu = (open) => { top.classList.toggle("open", open); burger.setAttribute("aria-expanded", open); };
+	const sub = (open) => { drop.classList.toggle("open", open); dropBtn.setAttribute("aria-expanded", open); };
+	burger.onclick = () => menu(!top.classList.contains("open"));
+	dropBtn.onclick = () => sub(!drop.classList.contains("open"));
+	document.addEventListener("click", (e) => { if (!drop.contains(e.target)) sub(false); });
+	document.addEventListener("keydown", (e) => { if (e.key === "Escape") { sub(false); menu(false); } });
+	$$("#nav a").forEach((a) => a.addEventListener("click", () => { menu(false); sub(false); }));
+
+	// The menu shows the part of the page on screen.
+	const marks = [["home", "#home"], ["solutions", ".drop button"], ["features", "#features"], ["screens", "#screens"], ["pricing", "#pricing"], ["contact", "#contact"]]
+		.map(([id, to]) => [document.getElementById(id), to[0] === "#" ? $(`#nav a[href="${to}"]`) : $(to)]);
+	let picked = null; // the link pressed last, until the visitor scrolls
+	marks.forEach(([, link]) => link.tagName === "A" && link.addEventListener("click", () => { picked = link; spy(); }));
+	["wheel", "touchmove", "keydown"].forEach((e) => addEventListener(e, () => (picked = null), { passive: true }));
+	const spy = () => {
+		const line = innerHeight * 0.35;
+		const now = marks.filter(([el]) => el.getBoundingClientRect().top <= line && el.id !== "contact").pop() || marks[0];
+		marks.forEach(([, link]) => link.classList.toggle("on", link === (picked || now[1])));
+		top.classList.toggle("stuck", scrollY > 8);
+	};
+	addEventListener("scroll", spy, { passive: true });
+	spy();
+
+	// Screens, full size.
+	const box = $("dialog.view"), pic = $(".pan img", box);
+	const show = (id) => {
+		pic.src = `{{ img }}screen-${id}.webp`;
+		pic.alt = $(`.bar [data-view=${id}]`, box).textContent;
+		$$(".bar [data-view]", box).forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === id));
+		$$(".say", box).forEach((p) => (p.hidden = p.dataset.for !== id));
+		if (!box.open) box.showModal();
+	};
+	$$("[data-view]").forEach((b) => b.addEventListener("click", () => show(b.dataset.view)));
+	$(".shut", box).onclick = () => box.close();
+	box.addEventListener("click", (e) => { if (e.target === box) box.close(); });
+})();
+</script>
+</body>
+</html>

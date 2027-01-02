@@ -19,6 +19,8 @@ The counter APIs read as the system too, so the user's User Permissions
 quick_entry/user_permissions.py.
 """
 
+import math
+import re
 from contextlib import contextmanager
 
 import frappe
@@ -48,6 +50,7 @@ TAX_TEMPLATE = "Sales Taxes and Charges Template"
 ITEM_TAX_TEMPLATE = "Item Tax Template"
 # Shipped with the app (quick_entry/print_format): an 80 mm thermal bill.
 RECEIPT_FORMAT = "Quick Counter Receipt"
+REQUEST_ID = re.compile(r"^[A-Za-z0-9-]{16,64}$")
 TOTAL_FIELDS = ("net_total", "total_taxes_and_charges", "grand_total", "rounded_total")
 
 
@@ -79,6 +82,8 @@ class QuickEntry(Document):
 
 	def validate(self):
 		settings = get_settings(self.company)
+		if getdate(self.posting_date) > getdate():
+			frappe.throw(_("The date can't be in the future."))
 		self.set_default_taxes()
 		self.apply_defaults(settings)
 		self.validate_warehouse()
@@ -86,7 +91,7 @@ class QuickEntry(Document):
 		self.validate_taxes(settings)
 		self.set_totals()
 		self.validate_whatsapp()
-		self.validate_payment_mode()
+		self.validate_payment_mode(settings)
 
 	def apply_defaults(self, settings):
 		if not self.warehouse:
@@ -102,9 +107,18 @@ class QuickEntry(Document):
 				)
 			# Master data is per company: the company's own customers (or its walk-in one).
 			check_party("Customer", self.customer, self.company)
+			# Frappe fetched the name before the default customer was filled in.
+			self.customer_name = frappe.db.get_value("Customer", self.customer, "customer_name")
 			if not self.whatsapp_number and self.customer != settings.default_customer:
 				self.whatsapp_number = get_customer_whatsapp(self.customer)
+			self.supplier = self.supplier_name = self.supplier_invoice_no = None
 		else:
+			if self.supplier:
+				check_party("Supplier", self.supplier, self.company)
+				self.supplier_name = frappe.db.get_value("Supplier", self.supplier, "supplier_name")
+			else:
+				self.supplier_name = None
+			self.supplier_invoice_no = (self.supplier_invoice_no or "").strip() or None
 			# Not used by a receipt; keep the record clean.
 			self.customer = self.customer_name = self.whatsapp_number = None
 			self.send_on_whatsapp = 0
@@ -159,6 +173,7 @@ class QuickEntry(Document):
 					)
 				row.item_name = row.item_name or item.item_name
 				row.uom = row.uom or item.stock_uom
+				check_uom(row, item.stock_uom)
 				if not row.new_item:
 					row.item_tax_template = None  # existing items keep their own taxes
 			else:
@@ -196,6 +211,11 @@ class QuickEntry(Document):
 					row.item_code, self.entry_type, price_list, self.warehouse, row.uom, self.customer
 				)
 
+			if flt(row.rate) < 0:
+				frappe.throw(_("Row {0}: the Rate can't be below 0.").format(row.idx))
+			if self.entry_type == STOCK_RECEIPT and row.item_code and not row.new_item and not flt(row.rate):
+				self.check_cost(row)
+
 			if self.entry_type == BILLING and flt(row.rate) <= 0:
 				frappe.throw(
 					_("Row {0}: enter the Rate for {1} (it has no price in {2}).").format(
@@ -204,6 +224,20 @@ class QuickEntry(Document):
 				)
 
 			row.amount = flt(row.qty) * flt(row.rate)
+
+	def check_cost(self, row):
+		"""ERPNext can't value stock of an item whose cost was never entered; say so plainly."""
+		if row.item_code in (self.flags.zero_cost_items or ()) or frappe.db.exists(
+			"Stock Ledger Entry",
+			{
+				"item_code": row.item_code,
+				"company": self.company,
+				"is_cancelled": 0,
+				"valuation_rate": [">", 0],
+			},
+		):
+			return
+		frappe.throw(_("Row {0}: enter the Cost of {1}.").format(row.idx, frappe.bold(row.item_name)))
 
 	def validate_taxes(self, settings):
 		if self.entry_type != BILLING:
@@ -242,9 +276,12 @@ class QuickEntry(Document):
 			frappe.throw(_("Enter the customer's WhatsApp Number, or untick Send Bill on WhatsApp."))
 		self.whatsapp_number = validate_phone(self.whatsapp_number)
 
-	def validate_payment_mode(self):
-		"""A bill may be paid by one Mode of Payment, or left empty (paid later)."""
-		if self.entry_type != BILLING:
+	def validate_payment_mode(self, settings):
+		"""A bill may be paid by one Mode of Payment, or left empty (paid later).
+
+		A bill left as a draft Sales Order can't be paid: no mode then, so it isn't
+		counted as money received."""
+		if self.entry_type != BILLING or not cint(settings.submit_sales_order):
 			self.mode_of_payment = None
 			return
 		if not self.mode_of_payment:
@@ -264,6 +301,25 @@ class QuickEntry(Document):
 	# -----------------------------------------------------------------
 
 	def on_submit(self):
+		# As the system: who may submit a Quick Entry may bill / receive with it.
+		# ERPNext also checks the user's own rights on Item, Customer ... deep inside
+		# Sales Order and Stock Entry, whatever their ignore_permissions says, and
+		# the Quick Entry roles alone don't have those.
+		with as_system() as user:
+			self.make_documents()
+		if user != "Administrator":
+			_set_owner(self, user, entry=False)
+
+		if self.entry_type == BILLING and self.send_on_whatsapp:
+			self.db_set("whatsapp_status", _("Queued"))
+			frappe.enqueue(
+				send_bill,
+				queue="short",
+				enqueue_after_commit=True,
+				quick_entry=self.name,
+			)
+
+	def make_documents(self):
 		settings = get_settings(self.company)
 		self.create_new_items(settings)
 
@@ -272,14 +328,6 @@ class QuickEntry(Document):
 			self.db_set("sales_order", self.make_sales_order(settings))
 			if self.mode_of_payment:
 				self.db_set("payment_entry", self.make_payment_entry())
-			if self.send_on_whatsapp:
-				self.db_set("whatsapp_status", _("Queued"))
-				frappe.enqueue(
-					send_bill,
-					queue="short",
-					enqueue_after_commit=True,
-					quick_entry=self.name,
-				)
 		else:
 			self.db_set("stock_entry", self.make_stock_entry(settings))
 
@@ -289,6 +337,10 @@ class QuickEntry(Document):
 		self.ignore_linked_doctypes = ("Sales Order", "Stock Entry", "Payment Entry", "Message")
 
 	def on_cancel(self):
+		with as_system():  # see on_submit
+			self.cancel_documents()
+
+	def cancel_documents(self):
 		# The payment first: a Sales Order with a live Payment Entry can't be cancelled.
 		for doctype, name in (
 			("Payment Entry", self.payment_entry),
@@ -322,8 +374,14 @@ class QuickEntry(Document):
 		if not (settings.save_item_price and price_list):
 			return
 		for row in self.items:
-			if frappe.db.exists("Item Price", {"item_code": row.item_code, "price_list": price_list}):
+			# A customer's own price is not the item's price.
+			if frappe.db.exists(
+				"Item Price",
+				{"item_code": row.item_code, "price_list": price_list, "customer": ["is", "not set"]},
+			):
 				continue
+			if customer_rate(row.item_code, price_list, self.customer, row.uom):
+				continue  # billed at this customer's own price
 			frappe.get_doc(
 				{
 					"doctype": "Item Price",
@@ -357,7 +415,9 @@ class QuickEntry(Document):
 		if so.docstatus != 1:
 			return None
 
-		pe = get_payment_entry("Sales Order", so.name, ignore_permissions=True)
+		return self._submit_payment(get_payment_entry("Sales Order", so.name))
+
+	def _submit_payment(self, pe):
 		account = payment_mode_account(self.mode_of_payment, self.company)
 		account_info = frappe.get_cached_value(
 			"Account", account, ["account_currency", "account_type"], as_dict=True
@@ -422,7 +482,10 @@ class QuickEntry(Document):
 		se.posting_date = self.posting_date
 		se.set_posting_time = 1
 		se.to_warehouse = self.warehouse
-		se.remarks = self.remarks or _("Quick Entry {0}").format(self.name)
+		source = [_("Supplier: {0}").format(self.supplier_name)] if self.supplier else []
+		if self.supplier_invoice_no:
+			source.append(_("Invoice: {0}").format(self.supplier_invoice_no))
+		se.remarks = "\n".join([self.remarks or _("Quick Entry {0}").format(self.name), *source])
 		for row in self.items:
 			se.append(
 				"items",
@@ -434,7 +497,10 @@ class QuickEntry(Document):
 					"basic_rate": row.rate,
 					"set_basic_rate_manually": 1 if flt(row.rate) else 0,
 					# No cost known for a brand-new item: receive it at zero.
-					"allow_zero_valuation_rate": 1 if not flt(row.rate) and row.new_item else 0,
+					"allow_zero_valuation_rate": 1
+					if not flt(row.rate)
+					and (row.new_item or row.item_code in (self.flags.zero_cost_items or ()))
+					else 0,
 					"expense_account": settings.difference_account,
 				},
 			)
@@ -449,6 +515,28 @@ class QuickEntry(Document):
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+
+def check_uom(row, stock_uom):
+	"""The unit must be the item's own or one it converts from: with an unknown one
+	ERPNext bills / receives in the stock unit without a word."""
+	if row.uom == stock_uom:
+		return
+	parents = [row.item_code, frappe.db.get_value("Item", row.item_code, "variant_of")]
+	if frappe.db.exists(
+		"UOM Conversion Detail",
+		{"parenttype": "Item", "parent": ["in", [p for p in parents if p]], "uom": row.uom},
+	):
+		return
+	from erpnext.stock.doctype.item.item import get_uom_conv_factor
+
+	if flt(get_uom_conv_factor(row.uom, stock_uom)):
+		return
+	frappe.throw(
+		_("Row {0}: {1} has no conversion from {2} to {3}. Add it to the item's UOMs, or use {3}.").format(
+			row.idx, frappe.bold(row.item_name or row.item_code), frappe.bold(row.uom), frappe.bold(stock_uom)
+		)
+	)
 
 
 def payment_mode_account(mode, company):
@@ -612,7 +700,7 @@ def _price_list_rate(item_code, price_list, uom, extra):
 	"""The newest valid Item Price of an item in a price list (0 when none)."""
 	rows = frappe.get_all(
 		"Item Price",
-		filters={"item_code": item_code, "price_list": price_list, **extra},
+		filters={"item_code": item_code, "price_list": price_list, "supplier": ["is", "not set"], **extra},
 		fields=["price_list_rate", "uom", "valid_from", "valid_upto"],
 		order_by="valid_from desc",
 	)
@@ -625,6 +713,19 @@ def _price_list_rate(item_code, price_list, uom, extra):
 		if not uom or not r.uom or r.uom == uom:
 			return flt(r.price_list_rate)
 	return 0
+
+
+# An item's general price on %(today)s (the site's day, not the database server's) in
+# %(price_list)s, as get_rate finds it for a bill.
+PRICE_SQL = """(
+	select ip.price_list_rate from `tabItem Price` ip
+	where ip.item_code = i.name and ip.price_list = %(price_list)s
+		and coalesce(ip.customer, '') = '' and coalesce(ip.supplier, '') = ''
+		and coalesce(ip.uom, i.stock_uom) in ('', i.stock_uom)
+		and (ip.valid_from is null or ip.valid_from <= %(today)s)
+		and (ip.valid_upto is null or ip.valid_upto >= %(today)s)
+	order by ip.valid_from desc limit 1
+)"""
 
 
 def default_item_group():
@@ -1016,6 +1117,50 @@ def resend_whatsapp(name):
 # ---------------------------------------------------------------------------
 
 
+def _number(value):
+	value = flt(value)
+	if not math.isfinite(value):
+		frappe.throw(_("Enter a valid number."))
+	return value
+
+
+def made_before(request_id):
+	"""The entry an earlier copy of this request made, or None.
+
+	The counter page and the mobile app give every bill / receipt an id and send the
+	same one again when no answer came: that must not make a second one."""
+	if not request_id:
+		return None
+	if not REQUEST_ID.match(str(request_id)):
+		frappe.throw(_("The request id is invalid."))
+	row = frappe.db.get_value(
+		"Quick Entry", {"client_request_id": request_id}, ["name", "owner"], as_dict=True
+	)
+	if not row:
+		return None
+	if row.owner != frappe.session.user:
+		frappe.throw(_("The request id is already used."), frappe.PermissionError)
+	return {**entry_summary(frappe.get_doc("Quick Entry", row.name)), "already_made": 1}
+
+
+def _once(request_id, make):
+	"""make(), at most once per request id."""
+	done = made_before(request_id)
+	if done:
+		return done
+	try:
+		return make()
+	except (frappe.UniqueValidationError, frappe.DuplicateEntryError):
+		if not request_id:
+			raise
+		# The same request twice at the same moment: the other one won.
+		frappe.db.rollback()
+		done = made_before(request_id)
+		if done:
+			return done
+		raise
+
+
 def _entry_doc(data):
 	"""An unsaved Quick Entry from the counter's data."""
 	doc = frappe.get_doc(
@@ -1029,6 +1174,10 @@ def _entry_doc(data):
 			"send_on_whatsapp": cint(data.get("send_on_whatsapp")),
 			"mode_of_payment": data.get("mode_of_payment") or None,
 			"remarks": data.get("remarks"),
+			"supplier": data.get("supplier") or None,
+			"supplier_invoice_no": data.get("supplier_invoice_no") or None,
+			# Mobile app: a request sent twice makes one entry (api/mobile.py).
+			"client_request_id": data.get("client_request_id") or None,
 			"items": [
 				{
 					"item_code": row.get("item_code"),
@@ -1037,8 +1186,8 @@ def _entry_doc(data):
 					"item_group": row.get("item_group"),
 					"gst_hsn_code": row.get("gst_hsn_code"),
 					"item_tax_template": row.get("item_tax_template"),
-					"qty": flt(row.get("qty")),
-					"rate": flt(row.get("rate")),
+					"qty": _number(row.get("qty")),
+					"rate": _number(row.get("rate")),
 				}
 				for row in data.get("items") or []
 			],
@@ -1059,6 +1208,8 @@ def _check_entry(doc):
 		_check_customer(doc.customer, doc.company)
 		if doc.taxes_and_charges:
 			up.check(TAX_TEMPLATE, doc.taxes_and_charges)
+	elif doc.supplier:
+		up.check("Supplier", doc.supplier)
 	# A typed name of an existing item becomes that item (validate_items).
 	codes = {
 		row.item_code or find_existing_item((row.item_name or "").strip(), doc.company) for row in doc.items
@@ -1083,7 +1234,11 @@ def _check_entry(doc):
 @frappe.whitelist()
 def make_entry(data):
 	"""Create and submit a Quick Entry from the counter page in one call."""
-	data = frappe.parse_json(data)
+	data = frappe._dict(frappe.parse_json(data))
+	return _once(data.client_request_id, lambda: _make_entry(data))
+
+
+def _make_entry(data):
 	direct = frappe.has_permission("Quick Entry", "create") and frappe.has_permission("Quick Entry", "submit")
 	if not (direct or _has_counter_role()):
 		frappe.throw(_("You are not permitted to use Quick Counter."), frappe.PermissionError)
@@ -1092,6 +1247,8 @@ def make_entry(data):
 		company = data.get("company")
 		if company not in counter_companies():
 			frappe.throw(_("Quick Counter is not set up for {0}.").format(company), frappe.PermissionError)
+		if (data.get("entry_type") or BILLING) == BILLING:
+			data["posting_date"] = None  # the till bills today, never another day
 	doc = _entry_doc(data)
 	_check_entry(doc)
 	if direct:
@@ -1177,9 +1334,14 @@ def _tax_rows(taxes):
 	]
 
 
-def _set_owner(doc, user):
-	"""Make `user` the owner of the Quick Entry and everything it created."""
-	records = [("Quick Entry", doc.name), ("Sales Order", doc.sales_order), ("Stock Entry", doc.stock_entry)]
+def _set_owner(doc, user, entry=True):
+	"""Make `user` the owner of everything the Quick Entry created, and of the entry itself."""
+	records = [
+		("Quick Entry", doc.name if entry else None),
+		("Sales Order", doc.sales_order),
+		("Stock Entry", doc.stock_entry),
+		("Payment Entry", doc.payment_entry),
+	]
 	records += [("Item", row.item_code) for row in doc.items if row.new_item]
 	for doctype, name in records:
 		if name:
@@ -1226,6 +1388,8 @@ def recent_entries(company=None, limit=8):
 		"stock_entry",
 		"whatsapp_status",
 		"creation",
+		"supplier_name",
+		"mode_of_payment",
 	]
 	if company:
 		up.check("Company", company)
@@ -1315,6 +1479,22 @@ def search_customers(doctype, txt, searchfield, start, page_len, filters):
 
 
 @frappe.whitelist()
+def search_suppliers(doctype, txt, searchfield, start, page_len, filters):
+	"""The company's suppliers, for a Stock Receipt."""
+	_check_access()
+	return _search(
+		"Supplier",
+		txt,
+		start,
+		page_len,
+		{"disabled": 0},
+		fields=("name", "supplier_name"),
+		search_fields=("name", "supplier_name"),
+		company=_filter_company(filters),
+	)
+
+
+@frappe.whitelist()
 def search_item_groups(doctype, txt, searchfield, start, page_len, filters):
 	_check_access()
 	return _search("Item Group", txt, start, page_len, {"is_group": 0}, company=_filter_company(filters))
@@ -1383,6 +1563,7 @@ def get_stock_list(company, txt=None, in_stock_only=0, start=0, page_len=30):
 	params = {
 		"warehouse": settings.warehouse,
 		"price_list": selling_price_list(settings) or "",
+		"today": frappe.utils.nowdate(),
 		"txt": f"%{(txt or '').strip()}%",
 		"start": start,
 		"page_len": page_len + 1,  # one extra row says whether there is more
@@ -1397,12 +1578,8 @@ def get_stock_list(company, txt=None, in_stock_only=0, start=0, page_len=30):
 			coalesce(b.actual_qty, 0) as actual_qty,
 			coalesce(b.reserved_qty, 0) as reserved_qty,
 			coalesce(b.actual_qty, 0) - coalesce(b.reserved_qty, 0) as available_qty,
-			(
-				select ip.price_list_rate from `tabItem Price` ip
-				where ip.item_code = i.name and ip.price_list = %(price_list)s
-					and coalesce(ip.customer, '') = ''
-				order by ip.valid_from desc limit 1
-			) as rate
+			i.image, coalesce(nullif(b.valuation_rate, 0), i.valuation_rate, 0) as cost,
+			{PRICE_SQL} as rate
 		from `tabItem` i
 		left join `tabBin` b on b.item_code = i.name and b.warehouse = %(warehouse)s
 		where i.disabled = 0 and i.is_stock_item = 1 and i.has_variants = 0
@@ -1439,6 +1616,10 @@ def create_item(data):
 	name = (data.item_name or "").strip()
 	if not name:
 		frappe.throw(_("Enter the Item Name."))
+	if min(_number(data.rate), _number(data.cost), _number(data.opening_qty)) < 0:
+		frappe.throw(_("Rate, cost and quantity can't be below 0."))
+	if _number(data.opening_qty) and not flt(data.cost):
+		frappe.throw(_("Enter the Cost Rate of the opening stock."))
 	if find_existing_item(name, data.company):
 		frappe.throw(_("Item {0} already exists.").format(frappe.bold(name)))
 	barcode = (data.barcode or "").strip()
@@ -1518,21 +1699,47 @@ def _counter_item(company, item_code):
 
 
 def _general_price(item_code, price_list):
-	"""The item's own price in the list (not a customer's / supplier's)."""
+	"""The price the counter shows for the item (PRICE_SQL): the general one, of its
+	stock unit, valid today."""
 	if not price_list:
 		return None
-	return frappe.db.get_value(
-		"Item Price",
+	rows = frappe.db.sql(
+		"""select name, price_list_rate from `tabItem Price`
+		where item_code = %(item)s and price_list = %(price_list)s
+			and coalesce(customer, '') = '' and coalesce(supplier, '') = ''
+			and coalesce(uom, '') in ('', %(uom)s)
+			and (valid_from is null or valid_from <= %(today)s)
+			and (valid_upto is null or valid_upto >= %(today)s)
+		order by valid_from desc limit 1""",
 		{
-			"item_code": item_code,
+			"item": item_code,
 			"price_list": price_list,
-			"customer": ["is", "not set"],
-			"supplier": ["is", "not set"],
+			"uom": frappe.db.get_value("Item", item_code, "stock_uom"),
+			"today": frappe.utils.nowdate(),
 		},
-		["name", "price_list_rate"],
 		as_dict=True,
-		order_by="valid_from desc",
 	)
+	return rows[0] if rows else None
+
+
+def _company_tax_row(item, company):
+	"""The item's first tax row of this company. An item can have more: other
+	companies', or one per Tax Category (In-state / Out-state)."""
+	for row in item.get("taxes") or []:
+		owner = frappe.db.get_value(ITEM_TAX_TEMPLATE, row.item_tax_template, "company")
+		if not owner or owner == company:
+			return row
+	return None
+
+
+def _change_stock_uom(item, uom):
+	"""ERPNext refuses this once the item has transactions. Its prices are of the old
+	unit and would block the change (or get lost): they move to the new one."""
+	old = item.stock_uom
+	item.stock_uom = uom
+	item.set("uoms", [r for r in item.get("uoms") or [] if r.uom not in (old, uom)])
+	for price in frappe.get_all("Item Price", {"item_code": item.name, "uom": old}, pluck="name"):
+		frappe.db.set_value("Item Price", price, "uom", uom)
 
 
 @frappe.whitelist()
@@ -1541,6 +1748,7 @@ def get_item(company, item_code):
 	item = _counter_item(company, item_code)
 	settings = counter_settings(company)
 	price = _general_price(item.name, selling_price_list(settings))
+	tax = _company_tax_row(item, company)
 	return {
 		"item_code": item.name,
 		"item_name": item.item_name,
@@ -1549,7 +1757,7 @@ def get_item(company, item_code):
 		"barcode": item.barcodes[0].barcode if item.get("barcodes") else None,
 		"rate": flt(price.price_list_rate) if price else None,
 		"gst_hsn_code": item.get("gst_hsn_code"),
-		"item_tax_template": item.taxes[0].item_tax_template if item.get("taxes") else None,
+		"item_tax_template": tax.item_tax_template if tax else None,
 		"disabled": cint(item.disabled),
 		# ERPNext keeps the unit once the item has stock transactions.
 		"has_transactions": 1
@@ -1575,6 +1783,8 @@ def update_item(data):
 	name = text("item_name")
 	if not name:
 		frappe.throw(_("Enter the Item Name."))
+	if _number(data.get("rate")) < 0:
+		frappe.throw(_("The Selling Rate can't be below 0."))
 	if name != item.item_name and frappe.db.sql(
 		f"""select 1 from `tabItem` i where i.disabled = 0 and i.name != %(item)s
 		and (i.item_name = %(name)s or i.name = %(name)s) {company_items(data.company)}""",
@@ -1594,7 +1804,7 @@ def update_item(data):
 		item.item_group = group
 
 	if data.get("uom") and data.uom != item.stock_uom:
-		item.stock_uom = data.uom  # ERPNext refuses this once the item has transactions
+		_change_stock_uom(item, data.uom)
 
 	if "barcode" in data:
 		barcode = text("barcode")
@@ -1616,9 +1826,13 @@ def update_item(data):
 		if template:
 			validate_item_tax_template(template, data.company)
 			up.check(ITEM_TAX_TEMPLATE, template)
-		current = item.taxes[0].item_tax_template if item.get("taxes") else None
-		if template != current:
-			item.set("taxes", [{"item_tax_template": template}] if template else [])
+		row = _company_tax_row(item, data.company)
+		if row and not template:
+			item.remove(row)
+		elif row:
+			row.item_tax_template = template
+		elif template:
+			item.append("taxes", {"item_tax_template": template})
 
 	if "disabled" in data:
 		item.disabled = cint(data.disabled)
@@ -1646,9 +1860,69 @@ def update_item(data):
 	return {"item_code": item.name, "item_name": item.item_name, "disabled": cint(item.disabled)}
 
 
+def sales_range(from_date, to_date):
+	"""(from, to) of a sales report: today when empty, in order, a year at most."""
+	from_date = getdate(from_date or frappe.utils.nowdate())
+	to_date = getdate(to_date or from_date)
+	if from_date > to_date:
+		from_date, to_date = to_date, from_date
+	if (to_date - from_date).days > 366:
+		frappe.throw(_("Choose a date range of one year or less."))
+	return from_date, to_date
+
+
+PAY_LATER = "Pay Later"
+# Taxable value of a bill / a line, from the Sales Order (falls back to Qty x Rate).
+LINE_SQL = """`tabQuick Entry Item` qi
+	join `tabQuick Entry` qe on qe.name = qi.parent and qi.parenttype = 'Quick Entry'
+	left join `tabSales Order Item` soi on soi.parent = qe.sales_order
+		and soi.parenttype = 'Sales Order' and soi.idx = qi.idx and soi.docstatus < 2"""
+
+
+def sales_filter(company, from_date, to_date, item_code=None, mode_of_payment=None):
+	"""(where, params, own_only) of the counter's submitted bills the user may see."""
+	params = {"company": company, "from_date": from_date, "to_date": to_date, "billing": BILLING}
+	where = """qe.docstatus = 1 and qe.entry_type = %(billing)s and qe.company = %(company)s
+		and qe.posting_date between %(from_date)s and %(to_date)s"""
+	own = not _sees_all()
+	if own:
+		where += " and qe.owner = %(owner)s"
+		params["owner"] = frappe.session.user
+	if mode_of_payment == PAY_LATER:
+		where += " and coalesce(qe.mode_of_payment, '') = ''"
+	elif mode_of_payment:
+		where += " and qe.mode_of_payment = %(mode)s"
+		params["mode"] = mode_of_payment
+	if item_code:
+		where += """ and exists (select 1 from `tabQuick Entry Item` f
+			where f.parent = qe.name and f.parenttype = 'Quick Entry' and f.item_code = %(item_code)s)"""
+		params["item_code"] = item_code
+	return where + up.conditions("Quick Entry", "qe"), params, own
+
+
+def bills_sql(where, item_code=None):
+	"""One row per bill: amount (before tax), grand (payable), qty, lines. With an
+	item, only that item's part of each bill."""
+	if item_code:
+		return f"""(select qe.name, qe.posting_date, qe.owner, qe.customer_name, qe.mode_of_payment, qe.creation,
+				sum(coalesce(soi.net_amount, qi.amount)) as amount,
+				sum(coalesce(soi.net_amount, qi.amount)) as grand,
+				sum(qi.qty) as qty, count(*) as line_count
+			from {LINE_SQL} where {where} and qi.item_code = %(item_code)s group by qe.name)"""
+	return f"""(select qe.name, qe.posting_date, qe.owner, qe.customer_name, qe.mode_of_payment, qe.creation,
+			coalesce(so.net_total, qe.total) as amount,
+			coalesce(nullif(so.rounded_total, 0), so.grand_total, qe.total) as grand,
+			qe.total_qty as qty,
+			(select count(*) from `tabQuick Entry Item` n where n.parent = qe.name and n.parenttype = 'Quick Entry') as line_count
+		from `tabQuick Entry` qe
+		left join `tabSales Order` so on so.name = qe.sales_order and so.docstatus < 2
+		where {where})"""
+
+
 @frappe.whitelist()
-def get_sales_summary(company, from_date=None, to_date=None):
-	"""Counter sales (submitted Billing entries) between two dates: totals, per day, per item.
+def get_sales_summary(company, from_date=None, to_date=None, item_code=None, mode_of_payment=None):
+	"""Counter sales (submitted Billing entries) between two dates: totals, per day,
+	per item, per cashier -- optionally of one item and / or one mode of payment.
 
 	Amounts are the taxable value (before tax, also when the rates include
 	tax). Users without Quick Entry read access (Quick Counter Only) see
@@ -1656,72 +1930,30 @@ def get_sales_summary(company, from_date=None, to_date=None):
 	"""
 	_check_access("read")
 	up.check("Company", company)
-	from_date = getdate(from_date or frappe.utils.nowdate())
-	to_date = getdate(to_date or from_date)
-	if from_date > to_date:
-		from_date, to_date = to_date, from_date
-	if (to_date - from_date).days > 366:
-		frappe.throw(_("Choose a date range of one year or less."))
+	from_date, to_date = sales_range(from_date, to_date)
+	where, params, own = sales_filter(company, from_date, to_date, item_code, mode_of_payment)
+	bills = bills_sql(where, item_code)
+	sums = """count(*) as bills, coalesce(sum(b.amount), 0) as amount, coalesce(sum(b.qty), 0) as qty,
+		coalesce(sum(b.grand), 0) as grand_total"""
 
-	params = {"company": company, "from_date": from_date, "to_date": to_date, "billing": BILLING}
-	own = ""
-	if not _sees_all():
-		own = "and qe.owner = %(owner)s"
-		params["owner"] = frappe.session.user
-	where = f"""
-		qe.docstatus = 1 and qe.entry_type = %(billing)s and qe.company = %(company)s
-		and qe.posting_date between %(from_date)s and %(to_date)s {own}
-		{up.conditions("Quick Entry", "qe")}
-	"""
-	# Taxable value from the Sales Order (falls back to Qty x Rate).
-	amount = "coalesce(so.net_total, qe.total)"
-
-	totals = frappe.db.sql(
-		f"""
-		select count(*) as bills, coalesce(sum({amount}), 0) as amount,
-			coalesce(sum(qe.total_qty), 0) as qty,
-			coalesce(sum(so.grand_total), 0) as grand_total
-		from `tabQuick Entry` qe
-		left join `tabSales Order` so on so.name = qe.sales_order and so.docstatus = 1
-		where {where}
-		""",
-		params,
-		as_dict=True,
-	)[0]
+	totals = frappe.db.sql(f"select {sums} from {bills} b", params, as_dict=True)[0]
+	only = " and qi.item_code = %(item_code)s" if item_code else ""
 	totals["items"] = frappe.db.sql(
-		f"""
-		select count(distinct qi.item_code) from `tabQuick Entry Item` qi
-		join `tabQuick Entry` qe on qe.name = qi.parent and qi.parenttype = 'Quick Entry'
-		where {where}
-		""",
-		params,
+		f"select count(distinct qi.item_code) from {LINE_SQL} where {where}{only}", params
 	)[0][0]
-
 	by_date = frappe.db.sql(
-		f"""
-		select qe.posting_date as date, count(*) as bills,
-			coalesce(sum(qe.total_qty), 0) as qty, coalesce(sum({amount}), 0) as amount,
-			coalesce(sum(so.grand_total), 0) as grand_total
-		from `tabQuick Entry` qe
-		left join `tabSales Order` so on so.name = qe.sales_order and so.docstatus = 1
-		where {where}
-		group by qe.posting_date
-		order by qe.posting_date desc
-		""",
+		f"""select b.posting_date as date, {sums} from {bills} b
+		group by b.posting_date order by b.posting_date desc""",
 		params,
 		as_dict=True,
 	)
-
 	by_item = frappe.db.sql(
 		f"""
 		select qi.item_code, max(qi.item_name) as item_name, max(qi.uom) as uom,
 			sum(qi.qty) as qty, sum(coalesce(soi.net_amount, qi.amount)) as amount,
 			count(distinct qe.name) as bills
-		from `tabQuick Entry Item` qi
-		join `tabQuick Entry` qe on qe.name = qi.parent and qi.parenttype = 'Quick Entry'
-		left join `tabSales Order Item` soi on soi.parent = qe.sales_order
-			and soi.parenttype = 'Sales Order' and soi.idx = qi.idx and soi.docstatus = 1
-		where {where}
+		from {LINE_SQL}
+		where {where}{only}
 		group by qi.item_code
 		order by amount desc
 		limit 100
@@ -1729,25 +1961,24 @@ def get_sales_summary(company, from_date=None, to_date=None):
 		params,
 		as_dict=True,
 	)
-
 	by_user = []
 	if not own:
 		by_user = frappe.db.sql(
-			f"""
-			select qe.owner as user, count(*) as bills,
-				coalesce(sum(qe.total_qty), 0) as qty, coalesce(sum({amount}), 0) as amount
-			from `tabQuick Entry` qe
-			left join `tabSales Order` so on so.name = qe.sales_order and so.docstatus = 1
-			where {where}
-			group by qe.owner
-			order by amount desc
-			""",
+			f"select b.owner as user, {sums} from {bills} b group by b.owner order by amount desc",
 			params,
 			as_dict=True,
 		)
 		for row in by_user:
 			row["full_name"] = frappe.utils.get_fullname(row.user)
 
+	# The same number of days just before, for the growth.
+	days = (to_date - from_date).days + 1
+	prev_where, prev_params, _own = sales_filter(
+		company, add_days(from_date, -days), add_days(from_date, -1), item_code, mode_of_payment
+	)
+	previous = frappe.db.sql(
+		f"select coalesce(sum(b.amount), 0) from {bills_sql(prev_where, item_code)} b", prev_params
+	)[0][0]
 	return {
 		"from_date": str(from_date),
 		"to_date": str(to_date),
@@ -1755,6 +1986,7 @@ def get_sales_summary(company, from_date=None, to_date=None):
 		"own_only": 1 if own else 0,
 		"by_user": by_user,
 		"totals": totals,
+		"previous_amount": flt(previous),
 		"by_date": by_date,
 		"by_item": by_item,
 	}
@@ -1858,6 +2090,12 @@ def make_customer(data):
 def list_bills(company, from_date=None, to_date=None, txt=None, entry_type=None, start=0, page_len=50):
 	"""Submitted and cancelled entries of the company, newest first."""
 	_check_manager()
+	return entry_rows(company, from_date, to_date, txt, entry_type, start, page_len)
+
+
+def entry_rows(company, from_date=None, to_date=None, txt=None, entry_type=None, start=0, page_len=50):
+	"""list_bills for everyone: users who are not managers get their own entries."""
+	_check_access("read")
 	up.check("Company", company)
 	from_date = getdate(from_date or frappe.utils.nowdate())
 	to_date = getdate(to_date or from_date)
@@ -1873,17 +2111,21 @@ def list_bills(company, from_date=None, to_date=None, txt=None, entry_type=None,
 	}
 	where = """qe.company = %(company)s and qe.docstatus in (1, 2)
 		and qe.posting_date between %(from_date)s and %(to_date)s"""
+	if not _sees_all():
+		where += " and qe.owner = %(owner)s"
+		params["owner"] = frappe.session.user
 	if entry_type in (BILLING, STOCK_RECEIPT):
 		where += " and qe.entry_type = %(entry_type)s"
 		params["entry_type"] = entry_type
 	if txt:
 		params["txt"] = f"%{txt.strip()}%"
 		where += """ and (qe.name like %(txt)s or qe.customer_name like %(txt)s
-			or qe.sales_order like %(txt)s)"""
+			or qe.sales_order like %(txt)s or qe.supplier_name like %(txt)s
+			or qe.supplier_invoice_no like %(txt)s)"""
 	where += up.conditions("Quick Entry", "qe")
 	rows = frappe.db.sql(
 		f"""
-		select qe.name, qe.entry_type, qe.posting_date, qe.customer_name, qe.total_qty, qe.total,
+		select qe.name, qe.entry_type, qe.posting_date, qe.customer_name, qe.supplier_name, qe.total_qty, qe.total,
 			qe.grand_total, qe.rounded_total, qe.currency, qe.docstatus, qe.owner,
 			qe.sales_order, qe.stock_entry, qe.mode_of_payment, qe.creation
 		from `tabQuick Entry` qe
@@ -1960,33 +2202,45 @@ def amend_entry(name, data):
 	the counter's new items, in one transaction -- if the new one fails, the old
 	one stays as it was."""
 	data = frappe._dict(frappe.parse_json(data))
+	return _once(data.client_request_id, lambda: _amend_entry(name, data))
+
+
+def _amend_entry(name, data):
 	old = _editable_receipt(name)
 	data.entry_type = STOCK_RECEIPT
 	data.company = old.company
 	data.posting_date = old.posting_date  # same day in the stock ledger
 	data.send_on_whatsapp = 0
-	if data.get("remarks") is None:
-		data.remarks = old.remarks
+	for field in ("remarks", "supplier", "supplier_invoice_no"):
+		if data.get(field) is None:
+			data[field] = old.get(field)
 	if not data.get("items"):
 		frappe.throw(_("Add at least one item, or cancel the receipt instead."))
 
 	new = _entry_doc(data)
 	new.warehouse = old.warehouse  # stays in the warehouse it was received into
 	new.amended_from = old.name
+	# What came in at no cost may stay so.
+	new.flags.zero_cost_items = [r.item_code for r in old.items if not flt(r.rate)]
 	_check_entry(new)
 
 	direct = all(frappe.has_permission("Quick Entry", p) for p in ("cancel", "amend", "submit"))
-	if direct:
-		old.cancel()
-		new.insert()
-		new.submit()
-		return entry_summary(new)
+	frappe.db.savepoint("amend_receipt")
+	try:
+		if direct:
+			old.cancel()
+			new.insert()
+			new.submit()
+			return entry_summary(new)
 
-	with as_system() as user:
-		old.flags.ignore_permissions = True
-		old.cancel()
-		new.insert(ignore_permissions=True)
-		new.submit()
+		with as_system() as user:
+			old.flags.ignore_permissions = True
+			old.cancel()
+			new.insert(ignore_permissions=True)
+			new.submit()
+	except Exception:
+		frappe.db.rollback(save_point="amend_receipt")
+		raise
 	_set_owner(new, user)
 	return entry_summary(new)
 
@@ -2044,6 +2298,9 @@ def get_bill(name):
 		"stock_entry": doc.stock_entry,
 		"mode_of_payment": doc.mode_of_payment,
 		"payment_entry": doc.payment_entry,
+		"supplier": doc.supplier,
+		"supplier_name": doc.supplier_name,
+		"supplier_invoice_no": doc.supplier_invoice_no,
 		"amended_from": doc.amended_from,
 		# The amended copy that replaced this one, if it was edited.
 		"amended_to": frappe.db.get_value("Quick Entry", {"amended_from": doc.name, "docstatus": ["<", 2]})
